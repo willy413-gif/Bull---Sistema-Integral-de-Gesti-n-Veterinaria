@@ -1,0 +1,352 @@
+<div class="servicios-selector-container">
+
+  <!-- Header con Stats -->
+  <div class="selector-header">
+    <div class="header-info">
+      <h3><i class="fas fa-concierge-bell"></i> Catálogo de Servicios</h3>
+      <p>Selecciona servicios para agregar a tu venta</p>
+    </div>
+
+    <div class="header-stats">
+      <div class="stat-card">
+        <div class="stat-number">{{ servicios.length }}</div>
+        <div class="stat-label">Total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ serviciosFiltrados.length }}</div>
+        <div class="stat-label">Filtrados</div>
+      </div>
+      <div class="stat-card disponible">
+        <div class="stat-number">{{ getServiciosDisponibles() }}</div>
+        <div class="stat-label">Disponibles</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtros y Búsqueda -->
+  <div class="filtros-section">
+    <div class="search-container">
+      <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input type="text"
+               placeholder="Buscar por nombre, código o descripción..."
+               [(ngModel)]="searchTerm"
+               (input)="onSearchChange($event)"
+               [ngModelOptions]="{standalone: true}">
+      </div>
+    </div>
+
+    <div class="filtros-grid">
+      <!-- Filtro por Tipo -->
+      <div class="filtro-group">
+        <label><i class="fas fa-filter"></i> Tipo</label>
+        <select [(ngModel)]="filtroTipo" (change)="onFiltroChange()" [ngModelOptions]="{standalone: true}">
+          <option value="todos">Todos</option>
+          <option value="CLINICO">Clínico</option>
+          <option value="ESTETICO">Estético</option>
+          <option value="ALQUILER">Alquiler</option>
+        </select>
+      </div>
+
+      <!-- Ordenar Por -->
+      <div class="filtro-group">
+        <label><i class="fas fa-sort"></i> Ordenar</label>
+        <select [(ngModel)]="ordenarPor" (change)="onFiltroChange()" [ngModelOptions]="{standalone: true}">
+          <option value="nombre">Por Nombre</option>
+          <option value="precio">Por Precio</option>
+          <option value="tipo">Por Tipo</option>
+        </select>
+      </div>
+
+      <!-- Vista -->
+      <div class="filtro-group">
+        <label><i class="fas fa-th"></i> Vista</label>
+        <div class="vista-buttons">
+          <button type="button"
+                  class="btn-vista"
+                  [class.active]="verModo === 'grid'"
+                  (click)="verModo = 'grid'">
+            <i class="fas fa-th"></i>
+          </button>
+          <button type="button"
+                  class="btn-vista"
+                  [class.active]="verModo === 'list'"
+                  (click)="verModo = 'list'">
+            <i class="fas fa-list"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="spinner">
+      <i class="fas fa-spinner fa-spin"></i>
+    </div>
+    <p>Cargando servicios...</p>
+  </div>
+
+  <!-- Servicios Grid/List -->
+  <div class="servicios-content" *ngIf="!loading">
+
+    <!-- Vista Grid -->
+    <div class="servicios-grid" *ngIf="verModo === 'grid' && serviciosPaginados.length > 0">
+      <div *ngFor="let servicio of serviciosPaginados"
+           class="servicio-card"
+           [class.servicio-agregado]="isServicioAgregado(servicio.id)"
+           (click)="seleccionarServicio(servicio)">
+
+        <!-- Header del Card -->
+        <div class="servicio-header">
+          <div class="tipo-badge" [ngClass]="'tipo-' + (servicio.tipo || 'general').toLowerCase()">
+            <i [class]="getTipoIcon(servicio.tipo)"></i>
+            {{ servicio.tipo || 'General' }}
+          </div>
+          <div class="servicio-actions" *ngIf="isServicioAgregado(servicio.id)">
+            <i class="fas fa-check-circle"></i>
+          </div>
+        </div>
+
+        <!-- Contenido Principal -->
+        <div class="servicio-body">
+          <h4 class="servicio-nombre">{{ servicio.nombre }}</h4>
+          <p class="servicio-codigo" *ngIf="servicio.codigo">
+            <i class="fas fa-barcode"></i>
+            {{ servicio.codigo }}
+          </p>
+
+          <!-- Descripción -->
+          <div class="servicio-descripcion" *ngIf="servicio.descripcion">
+            {{ servicio.descripcion }}
+          </div>
+        </div>
+
+        <!-- Footer del Card -->
+        <div class="servicio-footer">
+          <div class="precio-container">
+            <span class="precio-label">Precio</span>
+            <span class="precio">S/ {{ servicio.precio | number:'1.2-2' }}</span>
+          </div>
+          <button type="button"
+                  class="btn-agregar-servicio"
+                  [disabled]="isServicioAgregado(servicio.id)"
+                  (click)="seleccionarServicio(servicio); $event.stopPropagation()">
+            <i class="fas fa-plus" *ngIf="!isServicioAgregado(servicio.id)"></i>
+            <i class="fas fa-check" *ngIf="isServicioAgregado(servicio.id)"></i>
+            <span>{{ isServicioAgregado(servicio.id) ? 'Agregado' : 'Agregar' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vista Lista -->
+    <div class="servicios-list" *ngIf="verModo === 'list' && serviciosPaginados.length > 0">
+      <div class="list-header">
+        <div class="col-servicio">Servicio</div>
+        <div class="col-tipo">Tipo</div>
+        <div class="col-precio">Precio</div>
+        <div class="col-accion">Acción</div>
+      </div>
+
+      <div *ngFor="let servicio of serviciosPaginados"
+           class="servicio-row"
+           [class.row-agregado]="isServicioAgregado(servicio.id)">
+
+        <div class="col-servicio">
+          <div class="servicio-info">
+            <span class="tipo-indicator" [ngClass]="'tipo-' + (servicio.tipo || 'general').toLowerCase()">
+              <i [class]="getTipoIcon(servicio.tipo)"></i>
+            </span>
+            <div class="info-content">
+              <h5>{{ servicio.nombre }}</h5>
+              <p *ngIf="servicio.codigo"><i class="fas fa-barcode"></i> {{ servicio.codigo }}</p>
+              <p *ngIf="servicio.descripcion" class="descripcion-corta">{{ servicio.descripcion }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-tipo">
+          <span class="tipo-badge-small" [ngClass]="'tipo-' + (servicio.tipo || 'general').toLowerCase()">
+            {{ servicio.tipo || 'General' }}
+          </span>
+        </div>
+
+        <div class="col-precio">
+          <span class="precio-lista">S/ {{ servicio.precio | number:'1.2-2' }}</span>
+        </div>
+
+        <div class="col-accion">
+          <button type="button"
+                  class="btn-agregar-list"
+                  [disabled]="isServicioAgregado(servicio.id)"
+                  (click)="seleccionarServicio(servicio)">
+            <i class="fas fa-plus" *ngIf="!isServicioAgregado(servicio.id)"></i>
+            <i class="fas fa-check" *ngIf="isServicioAgregado(servicio.id)"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sin Resultados -->
+    <div class="sin-resultados" *ngIf="serviciosPaginados.length === 0 && !loading">
+      <div class="sin-resultados-content">
+        <i class="fas fa-search"></i>
+        <h4>No se encontraron servicios</h4>
+        <p>Intenta ajustar los filtros de búsqueda</p>
+        <button type="button" class="btn-limpiar" (click)="limpiarFiltros()">
+          <i class="fas fa-refresh"></i> Limpiar Filtros
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paginación -->
+  <div class="paginacion" *ngIf="totalPages > 1 && !loading">
+    <button type="button"
+            class="btn-pag"
+            [disabled]="currentPage === 1"
+            (click)="paginaAnterior()">
+      <i class="fas fa-chevron-left"></i>
+    </button>
+
+    <span class="paginas-info">
+      Página {{ currentPage }} de {{ totalPages }}
+      <small>({{ serviciosFiltrados.length }} servicios)</small>
+    </span>
+
+    <button type="button"
+            class="btn-pag"
+            [disabled]="currentPage === totalPages"
+            (click)="paginaSiguiente()">
+      <i class="fas fa-chevron-right"></i>
+    </button>
+  </div>
+</div>
+
+<!-- Modal para Agregar Servicio -->
+<div class="modal-overlay" *ngIf="mostrandoModal" (click)="cerrarModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()" *ngIf="servicioSeleccionado">
+
+    <!-- Header del Modal -->
+    <div class="modal-header">
+      <h3>
+        <i class="fas fa-plus-circle"></i>
+        Agregar Servicio
+      </h3>
+      <button type="button" class="btn-cerrar" (click)="cerrarModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Información del Servicio -->
+    <div class="modal-body">
+      <div class="servicio-info-modal">
+        <h4>{{ servicioSeleccionado.nombre }}</h4>
+        <p class="codigo-modal" *ngIf="servicioSeleccionado.codigo">
+          <i class="fas fa-barcode"></i>
+          {{ servicioSeleccionado.codigo }}
+        </p>
+        <p class="tipo-modal">
+          <i [class]="getTipoIcon(servicioSeleccionado.tipo)"></i>
+          {{ servicioSeleccionado.tipo || 'General' }}
+        </p>
+      </div>
+
+      <!-- Formulario de Selección -->
+      <div class="form-grid">
+
+        <!-- Cantidad -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-sort-numeric-up"></i>
+            Cantidad
+          </label>
+          <div class="cantidad-container">
+            <button type="button"
+                    class="btn-cantidad"
+                    (click)="adjustCantidad(-1)"
+                    [disabled]="cantidadSeleccionada <= 1">
+              <i class="fas fa-minus"></i>
+            </button>
+            <input type="number"
+                   [(ngModel)]="cantidadSeleccionada"
+                   [ngModelOptions]="{standalone: true}"
+                   [min]="1"
+                   class="input-cantidad">
+            <button type="button"
+                    class="btn-cantidad"
+                    (click)="adjustCantidad(1)">
+              <i class="fas fa-plus"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Descuento -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-percent"></i>
+            Descuento (%)
+          </label>
+          <div class="descuento-container">
+            <input type="number"
+                   [(ngModel)]="descuentoPorcentaje"
+                   [ngModelOptions]="{standalone: true}"
+                   [min]="0"
+                   [max]="100"
+                   step="0.1"
+                   class="input-descuento"
+                   placeholder="0.0">
+            <span class="descuento-simbolo">%</span>
+          </div>
+        </div>
+
+        <!-- Precio Unitario (Solo lectura) -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-dollar-sign"></i>
+            Precio Unitario
+          </label>
+          <div class="precio-display">
+            S/ {{ servicioSeleccionado.precio | number:'1.2-2' }}
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Resumen de Cálculos -->
+      <div class="resumen-calculo" *ngIf="cantidadSeleccionada > 0">
+        <div class="calculo-row">
+          <span>Subtotal:</span>
+          <span>S/ {{ getSubtotalSinDescuento() | number:'1.2-2' }}</span>
+        </div>
+        <div class="calculo-row" *ngIf="descuentoPorcentaje > 0">
+          <span>Descuento ({{ descuentoPorcentaje }}%):</span>
+          <span class="descuento-valor">- S/ {{ getMontoDescuento() | number:'1.2-2' }}</span>
+        </div>
+        <div class="calculo-row total">
+          <span>Total:</span>
+          <span class="total-valor">S/ {{ getSubtotalCalculado() | number:'1.2-2' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer del Modal -->
+    <div class="modal-footer">
+      <button type="button"
+              class="btn-cancelar"
+              (click)="cerrarModal()">
+        <i class="fas fa-times"></i>
+        Cancelar
+      </button>
+      <button type="button"
+              class="btn-confirmar"
+              [disabled]="cantidadSeleccionada <= 0"
+              (click)="confirmarAgregarServicio()">
+        <i class="fas fa-check"></i>
+        Agregar al Carrito
+      </button>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,111 @@
+
+<div class="floating-shapes">
+    <div class="shape shape-1"></div>
+    <div class="shape shape-2"></div>
+</div>
+
+<div class="recovery-container">
+    <!-- Botón de cancelar -->
+    <div class="cancel-container">
+        <a href="/auth" class="cancel-link">Cancelar</a>
+    </div>
+
+    <div class="recovery-header">
+        <h1>Recuperar Contraseña</h1>
+    </div>
+
+    <!-- Barra de progreso con los pasos -->
+    <div class="progress-container">
+        <div class="step"
+             [class.active]="currentStep === 1"
+             [class.completed]="currentStep > 1">
+            <span class="step-number">1</span>
+            <span class="step-text">Envío de código</span>
+        </div>
+        <div class="step"
+             [class.active]="currentStep === 2"
+             [class.completed]="currentStep > 2">
+            <span class="step-number">2</span>
+            <span class="step-text">Ingresar código</span>
+        </div>
+        <div class="step"
+             [class.active]="currentStep === 3">
+            <span class="step-number">3</span>
+            <span class="step-text">Nueva contraseña</span>
+        </div>
+        <div class="progress-line">
+            <div class="progress-fill" [style.width]="getProgressWidth()"></div>
+        </div>
+    </div>
+
+    <!-- Paso 1: Formulario de email -->
+    <form [formGroup]="recoveryForm" class="recovery-form"
+          [class.active]="currentStep === 1"
+          *ngIf="currentStep === 1">
+        <div class="form-group">
+            <input type="email"
+                   placeholder="Correo electrónico"
+                   formControlName="email"
+                   required>
+        </div>
+        <button type="button"
+                class="action-btn"
+                (click)="enviarCodigo()"
+                [disabled]="isLoading">
+            {{ isLoading ? 'Enviando...' : 'Enviar Código' }}
+        </button>
+    </form>
+
+    <!-- Paso 2: Formulario para ingresar el código -->
+    <form [formGroup]="recoveryForm" class="recovery-form"
+          [class.active]="currentStep === 2"
+          *ngIf="currentStep === 2">
+        <div class="form-group">
+            <input type="text"
+                   placeholder="Código de Verificación"
+                   formControlName="codigo"
+                   [class.error]="recoveryForm.get('codigo')?.invalid && recoveryForm.get('codigo')?.touched"
+                   maxlength="6"
+                   pattern="[0-9]{6}">
+        </div>
+        <div class="button-group">
+            <button class="back-btn" type="button" (click)="prevStep()">Volver</button>
+            <button type="button"
+                    class="action-btn"
+                    (click)="nextStep()"
+                    [disabled]="recoveryForm.get('codigo')?.invalid">
+                Verificar Código
+            </button>
+        </div>
+    </form>
+
+    <!-- Paso 3: Formulario para la nueva contraseña -->
+    <form [formGroup]="recoveryForm" class="recovery-form"
+          [class.active]="currentStep === 3"
+          *ngIf="currentStep === 3">
+        <div class="form-group">
+            <input type="password"
+                   placeholder="Nueva Contraseña"
+                   formControlName="newPassword"
+                   [class.error]="recoveryForm.get('newPassword')?.invalid && recoveryForm.get('newPassword')?.touched"
+                   minlength="6">
+        </div>
+        <div class="form-group">
+            <input type="password"
+                   placeholder="Confirmar Contraseña"
+                   formControlName="confirmPassword"
+                   [class.error]="recoveryForm.get('confirmPassword')?.invalid && recoveryForm.get('confirmPassword')?.touched"
+                   minlength="6">
+        </div>
+        <div class="button-group mt-4">
+            <button class="back-btn" type="button" (click)="prevStep()">Volver</button>
+            <button type="button"
+                    class="action-btn"
+                    (click)="cambiarPassword()"
+                    [disabled]="isLoading || passwordMismatch() || recoveryForm.get('newPassword')?.invalid || recoveryForm.get('confirmPassword')?.invalid">
+                {{ isLoading ? 'Cambiando...' : 'Cambiar Contraseña' }}
+            </button>
+        </div>
+    </form>
+</div>
+

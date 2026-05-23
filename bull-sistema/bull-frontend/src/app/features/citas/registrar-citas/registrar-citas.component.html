@@ -1,0 +1,142 @@
+<div class="registrar-citas-container">
+  <!-- Header -->
+  <div class="header-section">
+    <div class="header-content">
+      <div class="header-icon-title">
+        <div class="header-icon">
+          <i class="fas fa-calendar-plus"></i>
+        </div>
+        <div class="header-info">
+          <h1>Registrar Nueva Cita</h1>
+          <p>Complete la información para programar una cita médica</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido principal -->
+  <div class="main-content">
+    <!-- Información del Paciente -->
+    <div class="patient-card" *ngIf="pacienteDatos">
+      <div class="card-header">
+        <h3><i class="fas fa-paw"></i> Información del Paciente</h3>
+      </div>
+      <div class="patient-info">
+        <div class="info-grid">
+          <div class="info-item">
+            <label>Nombre:</label>
+            <span class="value">{{ pacienteDatos.nombre }}</span>
+          </div>
+          <div class="info-item">
+            <label>Código:</label>
+            <span class="value">{{ pacienteDatos.codigo }}</span>
+          </div>
+          <div class="info-item">
+            <label>Raza:</label>
+            <span class="value">{{ pacienteDatos.animal?.nombre || 'No especificada' }}</span>
+          </div>
+          <div class="info-item">
+            <label>Tipo de Animal:</label>
+            <span class="value">{{ pacienteDatos.animal?.tipoAnimal?.nombre || 'No especificado' }}</span>
+          </div>
+          <div class="info-item">
+            <label>Dueño:</label>
+            <span class="value">{{ pacienteDatos.dueno?.nombre || 'No asignado' }}</span>
+          </div>
+          <div class="info-item">
+            <label>Estado:</label>
+            <span class="badge"
+                  [class.badge-active]="pacienteDatos.estado === 'activo'"
+                  [class.badge-inactive]="pacienteDatos.estado !== 'activo'">
+              {{ pacienteDatos.estado | titlecase }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formulario de Cita -->
+    <div class="form-card">
+      <div class="card-header">
+        <h3><i class="fas fa-calendar-alt"></i> Datos de la Cita</h3>
+      </div>
+
+      <form [formGroup]="citaForm" (ngSubmit)="registrarCita()" class="cita-form">
+        <div class="form-row">
+          <!-- Fecha de la cita -->
+          <div class="form-group">
+            <label for="fechaProgramada" class="required">Fecha de la Cita</label>
+            <input type="date"
+                   id="fechaProgramada"
+                   formControlName="fechaProgramada"
+                   class="form-control"
+                   [min]="fechaMinima"
+                   [class.is-invalid]="fechaProgramada?.invalid && fechaProgramada?.touched">
+            <div class="invalid-feedback" *ngIf="fechaProgramada?.invalid && fechaProgramada?.touched">
+              <small *ngIf="fechaProgramada?.errors?.['required']">La fecha es obligatoria</small>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="horaProgramada" class="required">Hora de la Cita</label>
+            <input type="time"
+                   id="horaProgramada"
+                   formControlName="horaProgramada"
+                   class="form-control"
+                   [class.is-invalid]="horaProgramada?.invalid && horaProgramada?.touched">
+            <div class="invalid-feedback" *ngIf="horaProgramada?.invalid && horaProgramada?.touched">
+              <small *ngIf="horaProgramada?.errors?.['required']">La hora es obligatoria</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tipo de Servicio -->
+        <div class="form-group">
+          <label for="tipoCita" class="required">Servicio Médico</label>
+          
+          <select id="tipoCita"
+                  formControlName="tipoCita"
+                  class="form-control"
+                  [class.is-invalid]="tipoCita?.invalid && tipoCita?.touched">
+            <option value="">Seleccione un servicio médico ({{ serviciosMedicos.length }} disponibles)</option>
+            <option *ngFor="let servicio of serviciosMedicos; trackBy: trackByServicioId"
+                    [value]="servicio.id">
+              {{ servicio.codigo || 'SIN-CODIGO' }} - {{ servicio.nombre || 'SIN-NOMBRE' }} (S/. {{ servicio.precio || 0 }})
+            </option>
+          </select>
+          <div class="invalid-feedback" *ngIf="tipoCita?.invalid && tipoCita?.touched">
+            <small *ngIf="tipoCita?.errors?.['required']">Debe seleccionar un servicio</small>
+          </div>
+        </div>
+
+
+        <!-- Botones de acción -->
+        <div class="action-buttons">
+          <button type="button"
+                  class="btn-secondary"
+                  (click)="cancelar()"
+                  [disabled]="guardando">
+            <i class="fas fa-times"></i>
+            Cancelar
+          </button>
+
+          <button type="submit"
+                  class="btn-primary"
+                  [disabled]="citaForm.invalid || guardando || !pacienteDatos">
+            <span *ngIf="guardando" class="spinner-small"></span>
+            <i *ngIf="!guardando" class="fas fa-save"></i>
+            {{ guardando ? 'Guardando...' : 'Registrar Cita' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Loading state -->
+  <div *ngIf="cargando" class="loading-overlay">
+    <div class="loading-content">
+      <div class="spinner"></div>
+      <p>Cargando servicios...</p>
+    </div>
+  </div>
+</div>

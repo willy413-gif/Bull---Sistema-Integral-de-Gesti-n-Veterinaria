@@ -1,0 +1,359 @@
+<div class="detalles-venta-container">
+  <!-- Header de Detalles de Venta -->
+  <div class="detalles-venta-header">
+    <div class="header-content">
+      <div class="header-icon-title">
+        <div class="header-icon">
+          <i class="fas fa-file-invoice-dollar"></i>
+        </div>
+        <div class="header-info">
+          <h1>Detalles de Venta</h1>
+          <p>Información completa de la transacción</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="action-buttons">
+          <button class="btn-secondary" (click)="volver()">
+            <i class="fas fa-arrow-left"></i>
+            Volver a Ventas
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido de Detalles de Venta -->
+  <div class="detalles-venta-content">
+
+    <!-- Sección de Información de la Venta -->
+    <div class="content-section" *ngIf="venta">
+      <div class="section-header">
+        <div class="section-title">
+          <h2><i class="fas fa-info-circle"></i> Información de la Venta</h2>
+        </div>
+      </div>
+
+      <!-- Tarjeta de información de venta -->
+      <div class="venta-info-card">
+        <div class="info-grid">
+          <!-- Información básica -->
+          <div class="info-item">
+            <div class="info-label">
+              <i class="fas fa-receipt"></i>
+              Comprobante
+            </div>
+            <div class="info-value">
+              <span class="comprobante-info">{{ venta.serie }}-{{ venta.numero }}</span>
+              <span class="tipo-badge"
+                    [class]="venta.tipoComprobante === tipoComprobante.BOLETA ? 'tipo-boleta' : 'tipo-factura'">
+                {{ venta.tipoComprobante }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Fecha -->
+          <div class="info-item">
+            <div class="info-label">
+              <i class="fas fa-calendar-alt"></i>
+              Fecha de Registro
+            </div>
+            <div class="info-value">
+              {{ venta.fechaRegistro | date:'dd/MM/yyyy HH:mm' }}
+            </div>
+          </div>
+
+          <!-- Cliente -->
+          <div class="info-item">
+            <div class="info-label">
+              <i class="fas fa-user"></i>
+              Cliente
+            </div>
+            <div class="info-value client-name">
+              {{ venta.clienteNombre }}
+            </div>
+          </div>
+
+          <!-- Encargado -->
+          <div class="info-item">
+            <div class="info-label">
+              <i class="fas fa-user-tie"></i>
+              Encargado
+            </div>
+            <div class="info-value">
+              {{ venta.encargadoNombre }}
+            </div>
+          </div>
+
+          <!-- Estado de Facturación -->
+          <div class="info-item">
+            <div class="info-label">
+              <i class="fas fa-file-invoice"></i>
+              Estado Facturación
+            </div>
+            <div class="info-value">
+              <span class="status-badge"
+                    [class]="venta.facturacion === estadoComprobante.NO_EMITIDO ? 'status-warning' : 'status-success'">
+                {{ venta.facturacion }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Estado de Venta -->
+          <div class="info-item">
+            <div class="info-label">
+              <i class="fas fa-flag"></i>
+              Estado de Venta
+            </div>
+            <div class="info-value">
+              <span class="status-badge"
+                    [class]="'status-' + venta.estado.toLowerCase()">
+                {{ venta.estado }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sección de Detalles -->
+    <div class="content-section detalles-section">
+      <div class="section-header detalles-header">
+        <div class="section-title">
+          <h2><i class="fas fa-list-ul"></i> Lista de Detalles</h2>
+          <div class="table-header-info">
+            <span class="results-count">
+              <i class="fas fa-shopping-cart"></i>
+              {{ detalles.length }} items en la venta
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Spinner de carga -->
+      <div *ngIf="isLoading" class="loading-container">
+        <div class="loading-spinner">
+          <i class="fas fa-spinner fa-spin"></i>
+        </div>
+        <p>Cargando detalles de venta...</p>
+      </div>
+
+      <!-- Tabla de Detalles Mejorada -->
+      <div class="premium-table-container" *ngIf="!isLoading && detalles.length > 0; else noDataTemplate">
+        <div class="premium-table-wrapper">
+          <table class="premium-detalles-table">
+            <thead class="premium-thead">
+              <tr>
+                <th class="col-number">#</th>
+                <th class="col-type">Tipo</th>
+                <th class="col-item">Producto/Servicio</th>
+                <th class="col-unit">Unidad</th>
+                <th class="col-qty">Cant.</th>
+                <th class="col-price">Precio Unit.</th>
+                <th class="col-discount">Descuento</th>
+                <th class="col-subtotal">Subtotal</th>
+                <th class="col-igv">IGV</th>
+                <th class="col-status">Estado</th>
+                <th class="col-actions">Acciones</th>
+              </tr>
+            </thead>
+            <tbody class="premium-tbody">
+              <tr *ngFor="let detalle of detalles; let i = index" class="premium-row">
+                <td class="premium-number">
+                  <div class="number-badge">{{ detalle.id }}</div>
+                </td>
+
+                <td class="premium-type">
+                  <div class="premium-type-badge"
+                       [class]="detalle.item_tipo === tipoVenta.PRODUCTO ? 'premium-producto' : 'premium-servicio'">
+                    <i class="fas" [class]="detalle.item_tipo === tipoVenta.PRODUCTO ? 'fa-box' : 'fa-concierge-bell'"></i>
+                    <span>{{ detalle.item_tipo }}</span>
+                  </div>
+                </td>
+
+                <td class="premium-item">
+                  <div class="premium-item-info">
+                    <div class="item-name-premium">{{ detalle.nombreItem }}</div>
+                    <div class="item-id">ID: {{ detalle.item_id }}</div>
+                  </div>
+                </td>
+
+                <td class="premium-unit">
+                  <div class="unit-badge">{{ detalle.unidad }}</div>
+                </td>
+
+                <td class="premium-quantity">
+                  <div class="quantity-badge">{{ detalle.cantidad }}</div>
+                </td>
+
+                <td class="premium-price">
+                  <div class="price-amount">S/ {{ detalle.precio_unidad | number:'1.2-2' }}</div>
+                </td>
+
+                <td class="premium-discount">
+                  <div class="discount-amount" [class.has-discount-premium]="detalle.descuento_monto > 0">
+                    <i class="fas fa-percent" *ngIf="detalle.descuento_monto > 0"></i>
+                    S/ {{ detalle.descuento_monto | number:'1.2-2' }}
+                  </div>
+                </td>
+
+                <td class="premium-subtotal">
+                  <div class="subtotal-amount">S/ {{ detalle.subtotal_linea | number:'1.2-2' }}</div>
+                </td>
+
+                <td class="premium-igv">
+                  <div class="igv-amount">S/ {{ detalle.igv_linea | number:'1.2-2' }}</div>
+                </td>
+
+                <td class="premium-status">
+                  <div class="premium-status-badge"
+                       [class]="'premium-status-' + detalle.estado.toLowerCase()">
+                    <i class="fas" [class]="detalle.estado.toLowerCase() === 'atendida' ? 'fa-check-circle' : 'fa-clock'"></i>
+                    {{ detalle.estado }}
+                  </div>
+                </td>
+
+                <td class="premium-actions">
+                  <div class="actions-container">
+                    <button 
+                      class="btn-cancelar-detalle"
+                      [disabled]="!puedeSerCancelado(detalle)"
+                      [title]="puedeSerCancelado(detalle) ? 'Cancelar detalle' : 'Este detalle ya está cancelado'"
+                      (click)="cancelarDetalle(detalle)"
+                      *ngIf="detalle.estado !== estadoVenta.CANCELADA">
+                      <i class="fas fa-times"></i>
+                      <span>Cancelar</span>
+                    </button>
+                    
+                    <div class="detalle-cancelado" *ngIf="detalle.estado === estadoVenta.CANCELADA">
+                      <i class="fas fa-ban"></i>
+                      <span>Cancelado</span>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Template cuando no hay datos -->
+      <ng-template #noDataTemplate>
+        <div class="no-data-container" *ngIf="!isLoading">
+          <div class="no-data-icon">
+            <i class="fas fa-receipt"></i>
+          </div>
+          <h3>No se encontraron detalles</h3>
+          <p>Esta venta no tiene detalles registrados.</p>
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Sección de Totales Premium -->
+    <div class="content-section premium-totals-section" *ngIf="!isLoading && detalles.length > 0">
+      <div class="section-header premium-totals-header">
+        <div class="section-title">
+          <h2><i class="fas fa-calculator"></i> Resumen de Totales</h2>
+        </div>
+        <div class="totals-badge">
+          <i class="fas fa-receipt"></i>
+          <span>Total Final: S/ {{ obtenerTotalFinal() | number:'1.2-2' }}</span>
+        </div>
+      </div>
+
+      <div class="premium-totals-container">
+        <div class="premium-totals-grid">
+
+          <!-- Subtotal Bruto -->
+          <div class="premium-total-card subtotal-bruto-card">
+            <div class="total-icon">
+              <i class="fas fa-calculator"></i>
+            </div>
+            <div class="total-info">
+              <div class="total-label-premium">Subtotal Bruto</div>
+              <div class="total-description">Total sin descuentos ni impuestos</div>
+              <div class="total-amount-premium">S/ {{ obtenerSubtotalBruto() | number:'1.2-2' }}</div>
+            </div>
+          </div>
+
+          <!-- Descuentos -->
+          <div class="premium-total-card discount-card">
+            <div class="total-icon discount-icon">
+              <i class="fas fa-minus-circle"></i>
+            </div>
+            <div class="total-info">
+              <div class="total-label-premium">Descuentos</div>
+              <div class="total-description">Total de descuentos aplicados</div>
+              <div class="total-amount-premium discount-amount-premium">-S/ {{ obtenerTotalDescuentos() | number:'1.2-2' }}</div>
+            </div>
+          </div>
+
+          <!-- Subtotal Neto -->
+          <div class="premium-total-card subtotal-card">
+            <div class="total-icon">
+              <i class="fas fa-equals"></i>
+            </div>
+            <div class="total-info">
+              <div class="total-label-premium">Subtotal Neto</div>
+              <div class="total-description">Subtotal con descuentos aplicados</div>
+              <div class="total-amount-premium">S/ {{ obtenerTotalDetalles() | number:'1.2-2' }}</div>
+            </div>
+          </div>
+
+          <!-- IGV -->
+          <div class="premium-total-card igv-card">
+            <div class="total-icon igv-icon">
+              <i class="fas fa-percentage"></i>
+            </div>
+            <div class="total-info">
+              <div class="total-label-premium">IGV (18%)</div>
+              <div class="total-description">Impuesto general a las ventas</div>
+              <div class="total-amount-premium">S/ {{ obtenerTotalIGV() | number:'1.2-2' }}</div>
+            </div>
+          </div>
+
+          <!-- Total Final -->
+          <div class="premium-total-card final-total-card">
+            <div class="total-icon final-icon">
+              <i class="fas fa-crown"></i>
+            </div>
+            <div class="total-info">
+              <div class="total-label-premium">Total Final</div>
+              <div class="total-description">Subtotal Neto + IGV</div>
+              <div class="total-amount-premium final-amount-premium">
+                S/ {{ obtenerTotalFinal() | number:'1.2-2' }}
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Desglose adicional -->
+        <div class="premium-breakdown">
+          <div class="breakdown-title">
+            <i class="fas fa-chart-pie"></i>
+            <span>Desglose de la Venta</span>
+          </div>
+          <div class="breakdown-items">
+            <div class="breakdown-item">
+              <span class="breakdown-label">Items totales:</span>
+              <span class="breakdown-value">{{ detalles.length }}</span>
+            </div>
+            <div class="breakdown-item">
+              <span class="breakdown-label">Productos:</span>
+              <span class="breakdown-value">{{ obtenerTotalProductos() }}</span>
+            </div>
+            <div class="breakdown-item">
+              <span class="breakdown-label">Servicios:</span>
+              <span class="breakdown-value">{{ obtenerTotalServicios() }}</span>
+            </div>
+            <div class="breakdown-item">
+              <span class="breakdown-label">Promedio por item:</span>
+              <span class="breakdown-value">S/ {{ obtenerPromedioPorItem() | number:'1.2-2' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

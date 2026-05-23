@@ -1,0 +1,136 @@
+<div class="registrar-servicio-container">
+  <!-- Header -->
+  <div class="registrar-header">
+    <div class="header-content">
+      <div class="header-icon">
+        <i class="fas fa-concierge-bell"></i>
+      </div>
+      <div class="header-info">
+        <h1>Registrar Nuevo Servicio</h1>
+        <p>Completa la información del nuevo servicio ofrecido por la clínica</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulario -->
+  <div class="form-content">
+    <form [formGroup]="servicioForm" (ngSubmit)="registrarServicio()" class="servicio-form">
+
+      <!-- Información Básica -->
+      <div class="form-section">
+        <h3><i class="fas fa-info-circle"></i> Información Básica</h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="tipo">Tipo de Servicio *</label>
+            <select id="tipo"
+                    formControlName="tipo"
+                    class="form-control"
+                    [class.is-invalid]="hasError('tipo')">
+              <option value="">Seleccione el tipo...</option>
+              <option *ngFor="let option of tiposDisponibles" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('tipo')">
+              {{ getErrorMessage('tipo') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="nombre">Nombre del Servicio *</label>
+            <input type="text"
+                   id="nombre"
+                   formControlName="nombre"
+                   class="form-control"
+                   [class.is-invalid]="hasError('nombre')"
+                   placeholder="Ingrese el nombre del servicio"
+                   maxlength="100">
+            <div class="invalid-feedback" *ngIf="hasError('nombre')">
+              {{ getErrorMessage('nombre') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="descripcion">Descripción del Servicio *</label>
+            <textarea id="descripcion"
+                      formControlName="descripcion"
+                      class="form-control"
+                      [class.is-invalid]="hasError('descripcion')"
+                      placeholder="Describe detalladamente el servicio que se ofrece"
+                      rows="4"
+                      maxlength="500"></textarea>
+            <div class="invalid-feedback" *ngIf="hasError('descripcion')">
+              {{ getErrorMessage('descripcion') }}
+            </div>
+            <small class="form-text">Mínimo 10 caracteres, máximo 500 caracteres</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Información Comercial -->
+      <div class="form-section">
+        <h3><i class="fas fa-dollar-sign"></i> Información Comercial</h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="precio">Precio del Servicio *</label>
+            <div class="input-group">
+              <span class="input-group-text">S/</span>
+              <input type="number"
+                     id="precio"
+                     formControlName="precio"
+                     class="form-control"
+                     [class.is-invalid]="hasError('precio')"
+                     placeholder="0.00"
+                     min="0"
+                     step="0.01">
+            </div>
+            <div class="invalid-feedback" *ngIf="hasError('precio')">
+              {{ getErrorMessage('precio') }}
+            </div>
+            <small class="form-text">Precio en soles peruanos</small>
+          </div>
+
+          <div class="form-group">
+            <label for="estado">Estado del Servicio *</label>
+            <select id="estado"
+                    formControlName="estado"
+                    class="form-control"
+                    [class.is-invalid]="hasError('estado')">
+              <option value="">Seleccione el estado...</option>
+              <option *ngFor="let option of estadosDisponibles" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('estado')">
+              {{ getErrorMessage('estado') }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones -->
+      <div class="form-actions">
+        <button type="button" 
+                class="btn btn-secondary" 
+                (click)="cancelar()"
+                [disabled]="loading">
+          <i class="fas fa-times"></i> 
+          Cancelar
+        </button>
+        <button type="submit"
+                class="btn btn-primary"
+                [disabled]="servicioForm.invalid || loading">
+          <span *ngIf="loading" class="spinner-small"></span>
+          <i *ngIf="!loading" class="fas fa-save"></i> 
+          {{ loading ? 'Registrando...' : 'Registrar Servicio' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

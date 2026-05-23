@@ -1,0 +1,240 @@
+<div class="servicios-externos-container">
+  <!-- Header Principal -->
+  <div class="main-header">
+    <div class="header-content">
+      <div class="header-left">
+        <div class="header-icon">
+          <i class="fas fa-cogs"></i>
+        </div>
+        <div class="header-info">
+          <h1>Gestión de Servicios Externos</h1>
+          <p>Administra los servicios externos del sistema</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" (click)="nuevoServicioExterno()">
+          <i class="fas fa-plus"></i>
+          Nuevo Servicio
+        </button>
+        <button class="btn btn-secondary" (click)="actualizarDatos()" [disabled]="loading">
+          <i class="fas fa-sync-alt" [class.fa-spin]="loading"></i>
+          Actualizar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de Servicios Externos -->
+  <div class="list-section">
+    <div class="section-header">
+      <h2>
+        <i class="fas fa-list"></i>
+        Lista de Servicios Externos
+      </h2>
+      <div class="count-badge">
+        <i class="fas fa-cogs"></i>
+        {{ totalFiltrados }} de {{ totalServicios }} servicios
+      </div>
+    </div>
+
+    <!-- Filtros simples -->
+    <div class="filters-simple">
+      <div class="search-simple">
+        <i class="fas fa-search"></i>
+        <input
+          type="text"
+          placeholder="Buscar servicios externos..."
+          [(ngModel)]="searchTerm"
+          (input)="onSearchChange()">
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loading" class="loading-container">
+      <div class="loading-content">
+        <i class="fas fa-spinner fa-spin"></i>
+        <p>Cargando servicios externos...</p>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loading && serviciosFiltrados.length === 0" class="empty-state">
+      <div class="empty-icon">
+        <i class="fas fa-cogs"></i>
+      </div>
+      <h3>No se encontraron servicios externos</h3>
+      <p>No hay servicios externos que coincidan con tu búsqueda</p>
+    </div>
+
+    <!-- Tabla Simple -->
+    <div *ngIf="!loading && serviciosFiltrados.length > 0" class="table-container">
+      <table class="simple-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Servicio</th>
+            <th>Descripción</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let servicio of serviciosPaginados">
+            <td>{{ servicio.id }}</td>
+            <td>
+              <div class="service-info">
+                <div class="service-icon">
+                  <i class="fas fa-cog"></i>
+                </div>
+                <div class="service-details">
+                  <div class="service-name">{{ servicio.nombre }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="description-cell">
+                <span class="description-text">{{ servicio.descripcion | slice:0:80 }}{{ servicio.descripcion.length > 80 ? '...' : '' }}</span>
+              </div>
+            </td>
+            <td>
+              <div class="actions-container">
+                <button
+                  class="action-btn edit-btn"
+                  (click)="editarServicioExterno(servicio)"
+                  title="Editar">
+                  <i class="fas fa-edit"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal para Crear Servicio Externo -->
+  <div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+    <div class="modal-container" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>
+          <i class="fas fa-plus-circle"></i>
+          Crear Nuevo Servicio Externo
+        </h3>
+        <button class="close-btn" (click)="closeModal()" type="button">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="servicioForm" (ngSubmit)="crearServicioExterno()">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="nombre">Nombre del Servicio *</label>
+            <input
+              type="text"
+              id="nombre"
+              formControlName="nombre"
+              class="form-control"
+              [class.is-invalid]="hasError('nombre')"
+              placeholder="Ingrese el nombre del servicio">
+            <div class="invalid-feedback" *ngIf="hasError('nombre')">
+              {{ getErrorMessage('nombre') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="descripcion">Descripción *</label>
+            <textarea
+              id="descripcion"
+              formControlName="descripcion"
+              class="form-control"
+              [class.is-invalid]="hasError('descripcion')"
+              placeholder="Describa el servicio externo..."
+              rows="4"></textarea>
+            <div class="invalid-feedback" *ngIf="hasError('descripcion')">
+              {{ getErrorMessage('descripcion') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeModal()" [disabled]="modalLoading">
+            <i class="fas fa-times"></i>
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="servicioForm.invalid || modalLoading">
+            <i class="fas" [ngClass]="modalLoading ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+            {{ modalLoading ? 'Creando...' : 'Crear Servicio' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal para Editar Servicio Externo -->
+  <div class="modal-overlay" *ngIf="showEditModal" (click)="closeEditModal()">
+    <div class="modal-container" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>
+          <i class="fas fa-edit"></i>
+          Editar Servicio Externo
+        </h3>
+        <button class="close-btn" (click)="closeEditModal()" type="button">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="servicioEditForm" (ngSubmit)="actualizarServicioExterno()">
+        <div class="modal-body">
+          <!-- Info del servicio actual -->
+          <div class="info-banner" *ngIf="servicioSeleccionado">
+            <div class="info-icon">
+              <i class="fas fa-info-circle"></i>
+            </div>
+            <div class="info-content">
+              <h4>{{ servicioSeleccionado.nombre }}</h4>
+              <p>ID: {{ servicioSeleccionado.id }}</p>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="editNombre">Nombre del Servicio *</label>
+            <input
+              type="text"
+              id="editNombre"
+              formControlName="nombre"
+              class="form-control"
+              [class.is-invalid]="hasEditError('nombre')"
+              placeholder="Ingrese el nombre del servicio">
+            <div class="invalid-feedback" *ngIf="hasEditError('nombre')">
+              {{ getEditErrorMessage('nombre') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="editDescripcion">Descripción *</label>
+            <textarea
+              id="editDescripcion"
+              formControlName="descripcion"
+              class="form-control"
+              [class.is-invalid]="hasEditError('descripcion')"
+              placeholder="Describa el servicio externo..."
+              rows="4"></textarea>
+            <div class="invalid-feedback" *ngIf="hasEditError('descripcion')">
+              {{ getEditErrorMessage('descripcion') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeEditModal()" [disabled]="editModalLoading">
+            <i class="fas fa-times"></i>
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-warning" [disabled]="servicioEditForm.invalid || editModalLoading">
+            <i class="fas" [ngClass]="editModalLoading ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+            {{ editModalLoading ? 'Actualizando...' : 'Actualizar Servicio' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,356 @@
+<div class="empleados-container">
+  <!-- Header de Empleados -->
+  <div class="empleados-header">
+    <div class="header-icon-info">
+      <div class="header-content">
+        <div class="header-icon">
+          <i class="fas fa-user-md"></i>
+        </div>
+        <div class="header-info">
+          <h1>Gestión de Empleados</h1>
+          <p>Administra el personal de la clínica veterinaria</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-primary" (click)="agregarEmpleado()">
+          <i class="fas fa-user-plus"></i>
+          Nuevo Empleado
+        </button>
+        <button class="btn-secondary" (click)="listarEmpleados()">
+          <i class="fas fa-sync-alt"></i>
+          Actualizar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido de Empleados -->
+  <div class="empleados-content">
+    <div class="content-section">
+      <div class="section-header">
+        <div class="section-title">
+          <h2><i class="fas fa-list"></i> Lista de Empleados</h2>
+
+          <div class="table-header-info">
+            <span class="results-count">
+              <i class="fas fa-user-md"></i>
+              {{ totalEmpleadosFiltrados }} de {{ totalEmpleados }} empleados
+            </span>
+          </div>
+        </div>
+
+        <!-- Controles de filtros en cabecera de tabla -->
+        <div class="table-filters">
+          <!-- Filtro de estado -->
+          <div class="filter-group">
+            <select class="filter-select"
+                    [(ngModel)]="estadoFiltro"
+                    (change)="onEstadoFiltroChange()">
+              <option *ngFor="let estado of estadosDisponibles"
+                      [value]="estado.value">
+                {{ estado.label }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Búsqueda -->
+          <div class="search-box-table">
+            <i class="fas fa-search"></i>
+            <input type="text"
+                   placeholder="Buscar empleados..."
+                   [(ngModel)]="searchTerm"
+                   (input)="filtrarEmpleados()"
+                   (keydown.escape)="limpiarBusqueda()">
+            <button *ngIf="tieneBusquedaActiva"
+                    class="clear-search-btn"
+                    (click)="limpiarBusqueda()"
+                    title="Limpiar búsqueda">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+
+          <!-- Botón para limpiar todos los filtros (al final) -->
+          <button *ngIf="tieneFiltroActivo"
+                  class="btn-clear-filters"
+                  (click)="limpiarTodosFiltros()"
+                  title="Limpiar todos los filtros">
+            <i class="fas fa-filter-circle-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Etiquetas de filtros activos -->
+        <div class="active-filters" *ngIf="tieneFiltroActivo">
+          <span class="filter-tag" *ngIf="tieneEstadoFiltroActivo">
+            <i class="fas fa-filter"></i>
+            Estado: {{ getEstadoLabel(estadoFiltro) }}
+          </span>
+          <span class="filter-tag" *ngIf="tieneBusquedaActiva">
+            <i class="fas fa-search"></i>
+            "{{ searchTerm }}"
+          </span>
+        </div>
+      </div>
+
+      <!-- Tabla de Empleados -->
+      <div class="table-container" *ngIf="empleados.length > 0; else noDataTemplate">
+
+        <table class="empleados-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Empleado</th>
+              <th>Información Personal</th>
+              <th>Contacto</th>
+              <th>Cargo</th>
+              <th>Salario</th>
+              <th>Estado</th>
+              <th>Usuario</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let empleado of empleadosFiltrados" class="empleado-row">
+              <td class="id-cell">{{ empleado.id }}</td>
+
+              <td class="employee-cell">
+                <div class="employee-info">
+                  <div class="employee-details">
+                    <span class="employee-name">{{ empleado.nombre }} {{ empleado.apellido }}</span>
+                    <span class="employee-position">{{ empleado.cargo | titlecase }}</span>
+                  </div>
+                </div>
+              </td>
+
+              <td class="personal-cell">
+                <div class="personal-info">
+                  <span class="dni">
+                    <i class="fas fa-id-card"></i>
+                    {{ empleado.dni }}
+                  </span>
+                  <span class="birth-date">
+                    <i class="fas fa-calendar"></i>
+                    {{ empleado.fechaNacimiento | date:'dd/MM/yyyy' }}
+                  </span>
+                  <span class="gender">
+                    <i class="fas" [class.fa-mars]="empleado.sexo === 'hombre'"
+                        [class.fa-venus]="empleado.sexo === 'femenino'"
+                        [class.fa-genderless]="empleado.sexo === 'otro'"></i>
+                    {{ empleado.sexo | titlecase }}
+                  </span>
+                </div>
+              </td>
+
+              <td class="contact-cell">
+                <div class="contact-info">
+                  <span class="phone">
+                    <i class="fas fa-phone"></i>
+                    {{ empleado.telefono }}
+                  </span>
+                </div>
+              </td>
+
+              <td class="cargo-cell">
+                <span class="cargo-badge" [class]="'cargo-' + empleado.cargo.toLowerCase()">
+                  <i class="fas" [class.fa-user-tie]="empleado.cargo === 'gerente'"
+                      [class.fa-user]="empleado.cargo === 'recepcionista'"></i>
+                  {{ empleado.cargo | titlecase }}
+                </span>
+              </td>
+
+              <td class="salary-cell">
+                <span class="salary-amount">
+                  S/ {{ empleado.salario | number:'1.2-2' }}
+                </span>
+              </td>
+
+              <td class="status-cell">
+                <span class="status-badge" [class]="'status-' + (empleado.estado || 'activo').toLowerCase()">
+                  <i class="fas" [class.fa-check-circle]="empleado.estado === 'activo'"
+                      [class.fa-umbrella-beach]="empleado.estado === 'vacaciones'"
+                      [class.fa-times-circle]="empleado.estado === 'cesado'"></i>
+                  {{ getEstadoLabel(empleado.estado || 'activo') }}
+                </span>
+              </td>
+
+              <td class="user-cell">
+                <!-- Si tiene usuario asignado -->
+                <div *ngIf="empleado.user !== 'no asignado'" class="user-assigned">
+                  <span class="user-email">
+                    <i class="fas fa-envelope"></i>
+                    {{ empleado.user }}
+                  </span>
+                  <span class="user-badge user-active">
+                    <i class="fas fa-check-circle"></i>
+                    Asignado
+                  </span>
+                </div>
+
+                <!-- Si NO tiene usuario asignado -->
+                <div *ngIf="empleado.user === 'no asignado'" class="user-unassigned">
+                  <span class="no-user-text">
+                    <i class="fas fa-user-slash"></i>
+                    Sin usuario
+                  </span>
+                  <button class="btn-assign-user"
+                          (click)="abrirModalUsuario(empleado)"
+                          title="Asignar usuario">
+                    <i class="fas fa-user-plus"></i>
+                    Asignar Usuario
+                  </button>
+                </div>
+              </td>
+
+              <td class="actions-cell">
+                <div class="action-buttons">
+                  <button class="btn-action btn-edit"
+                          (click)="editarEmpleado(empleado)"
+                          title="Editar empleado">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button class="btn-action btn-status"
+                          (click)="cambiarEstadoEmpleado(empleado)"
+                          title="Cambiar estado">
+                    <i class="fas fa-exchange-alt"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Template cuando no hay datos -->
+      <ng-template #noDataTemplate>
+        <div class="no-data-container">
+          <!-- Sin resultados de búsqueda -->
+          <div *ngIf="tieneFiltroActivo" class="no-results">
+            <div class="no-data-icon">
+              <i class="fas fa-search-minus"></i>
+            </div>
+            <h3>No se encontraron empleados</h3>
+            <p>No hay empleados que coincidan con los filtros aplicados</p>
+            <div class="search-suggestions">
+              <p class="suggestion-text">Intenta buscar por:</p>
+              <ul class="suggestion-list">
+                <li><i class="fas fa-user"></i> Nombre o apellido</li>
+                <li><i class="fas fa-id-card"></i> Número de DNI</li>
+                <li><i class="fas fa-briefcase"></i> Cargo o puesto</li>
+                <li><i class="fas fa-phone"></i> Número de teléfono</li>
+                <li><i class="fas fa-dollar-sign"></i> Salario</li>
+                <li><i class="fas fa-envelope"></i> Usuario asignado</li>
+                <li><i class="fas fa-toggle-on"></i> Estado del empleado</li>
+              </ul>
+            </div>
+            <button class="btn-secondary" (click)="limpiarTodosFiltros()">
+              <i class="fas fa-times"></i>
+              Limpiar filtros
+            </button>
+          </div>
+
+          <!-- Sin empleados en el sistema -->
+          <div *ngIf="!tieneFiltroActivo" class="no-employees">
+            <div class="no-data-icon">
+              <i class="fas fa-user-md-slash"></i>
+            </div>
+            <h3>No hay empleados registrados</h3>
+            <p>Comienza agregando el primer empleado al sistema</p>
+            <button class="btn-primary" (click)="agregarEmpleado()">
+              <i class="fas fa-user-plus"></i>
+              Agregar Empleado
+            </button>
+          </div>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para asignar usuario -->
+<div class="modal-overlay" *ngIf="modalUsuario.visible" (click)="cerrarModalUsuario()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>
+        <i class="fas fa-user-plus"></i>
+        Asignar Usuario
+      </h3>
+      <span class="employee-info" *ngIf="modalUsuario.empleado">
+        {{ modalUsuario.empleado.nombre }} {{ modalUsuario.empleado.apellido }}
+      </span>
+      <button class="modal-close" (click)="cerrarModalUsuario()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <form [formGroup]="usuarioForm" (ngSubmit)="crearUsuario()" class="modal-form">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="userEmail">
+            <i class="fas fa-envelope"></i>
+            Email del Usuario *
+          </label>
+          <input
+            type="email"
+            id="userEmail"
+            formControlName="email"
+            class="form-control"
+            [class.error]="hasUsuarioError('email')"
+            placeholder="usuario@clinica.com"
+          />
+          <span *ngIf="hasUsuarioError('email')" class="error-message">
+            {{ getUsuarioErrorMessage('email') }}
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label for="userRole">
+            <i class="fas fa-user-tag"></i>
+            Rol del Usuario *
+          </label>
+          <select
+            id="userRole"
+            formControlName="role"
+            class="form-control"
+            [class.error]="hasUsuarioError('role')"
+          >
+            <option *ngFor="let role of getRolesDisponibles()" [value]="role.value">
+              {{ role.label }}
+            </option>
+          </select>
+          <span *ngIf="hasUsuarioError('role')" class="error-message">
+            {{ getUsuarioErrorMessage('role') }}
+          </span>
+        </div>
+
+        <div class="info-alert">
+          <i class="fas fa-info-circle"></i>
+          <div class="alert-content">
+            <strong>Información importante:</strong>
+            <p>Se enviará un código de verificación al email especificado. El empleado deberá completar su registro usando este código para activar su cuenta.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn-secondary"
+          (click)="cerrarModalUsuario()"
+          [disabled]="modalUsuario.loading"
+        >
+          <i class="fas fa-times"></i>
+          Cancelar
+        </button>
+
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="usuarioForm.invalid || modalUsuario.loading"
+        >
+          <span *ngIf="modalUsuario.loading" class="spinner-small"></span>
+          <i *ngIf="!modalUsuario.loading" class="fas fa-user-plus"></i>
+          {{ modalUsuario.loading ? 'Creando...' : 'Crear Usuario' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

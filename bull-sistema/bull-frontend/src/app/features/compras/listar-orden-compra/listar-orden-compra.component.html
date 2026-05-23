@@ -1,0 +1,306 @@
+<div class="almacen-container">
+  <!-- Header de Almacén -->
+  <div class="almacen-header">
+    <div class="header-content">
+      <div class="header-icon-title">
+        <div class="header-icon">
+          <i class="fas fa-shopping-cart"></i>
+        </div>
+        <div class="header-info">
+          <h1>Gestión de Órdenes de Compra</h1>
+          <p>Administra y consulta todas las órdenes de compra del sistema</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <!-- Botones de acción -->
+        <div class="action-buttons">
+          <button class="btn-primary" routerLink="/home/compras/ordenCompra/generar">
+            <i class="fas fa-plus-circle"></i>
+            Nueva Orden de Compra
+          </button>
+          <button class="btn-secondary" (click)="recargarTabla()" [disabled]="loadingTable">
+            <span *ngIf="loadingTable" class="spinner-small"></span>
+            <i *ngIf="!loadingTable" class="fas fa-sync-alt" [class.fa-spin]="loadingTable"></i>
+            {{ loadingTable ? 'Actualizando...' : 'Actualizar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido de Almacenes -->
+  <div class="almacen-content">
+    <div class="content-section">
+      <div class="section-header">
+        <div class="section-title">
+          <h2><i class="fas fa-clipboard-list"></i> Lista de Órdenes de Compra</h2>
+            <!-- Conteo en esquina superior derecha -->
+          <div class="table-header-info">
+            <span class="results-count">
+              <i class="fas fa-shopping-cart"></i>
+              {{ totalOrdenesFiltrados }} de {{ ordenData.length }} órdenes de compra
+            </span>
+          </div>
+        </div>
+
+        <!-- Controles de filtros en cabecera de tabla -->
+        <div class="table-filters">
+          <!-- Filtro de estado -->
+          <div class="filter-group">
+            <select class="filter-select"
+                    placeholder="Filtrar por estado"
+                    [(ngModel)]="estadoFiltro"
+                    (change)="onEstadoFiltroChange()">
+                <option *ngFor="let estado of estadosDisponibles"
+                      [value]="estado.value">
+                {{ estado.label || 'Todos' }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Búsqueda -->
+          <div class="search-box-table">
+            <i class="fas fa-search"></i>
+            <input type="text"
+                   placeholder="Buscar órdenes de compra..."
+                   [(ngModel)]="terminoBusqueda"
+                   (input)="filtrarOrdenes()"
+                   (keydown.escape)="limpiarBusqueda()">
+            <button *ngIf="tieneBusquedaActiva"
+                    class="clear-search-btn"
+                    (click)="limpiarBusqueda()"
+                    title="Limpiar búsqueda">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+
+          <!-- Botón para limpiar todos los filtros (al final) -->
+          <button *ngIf="tieneFiltroActivo"
+                  class="btn-clear-filters"
+                  (click)="limpiarTodosFiltros()"
+                  title="Limpiar todos los filtros">
+            <i class="fas fa-filter-circle-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Etiquetas de filtros activos -->
+        <div class="active-filters" *ngIf="tieneFiltroActivo">
+          <span class="filter-tag" *ngIf="tieneEstadoFiltroActivo">
+            <i class="fas fa-filter"></i>
+            Estado: {{ estadoFiltro | titlecase }}
+          </span>
+          <span class="filter-tag" *ngIf="tieneBusquedaActiva">
+            <i class="fas fa-search"></i>
+            "{{ terminoBusqueda }}"
+          </span>
+        </div>
+      </div>
+
+      <!-- Spinner de carga inicial -->
+      <div *ngIf="loadingData" class="loading-container">
+        <div class="loading-spinner">
+          <i class="fas fa-spinner fa-spin"></i>
+        </div>
+        <p>Cargando órdenes de compra...</p>
+      </div>
+
+      <!-- Tabla de Órdenes -->
+      <div class="table-container" *ngIf="!loadingData && ordenesFiltrados.length > 0; else noDataTemplate">
+        <!-- Indicador de recarga de tabla -->
+        <div *ngIf="loadingTable" class="table-loading-overlay">
+          <div class="table-loading-spinner">
+            <i class="fas fa-sync-alt fa-spin"></i>
+            <span>Actualizando tabla...</span>
+          </div>
+        </div>
+
+        <table class="almacen-table" [class.loading-blur]="loadingTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Código</th>
+              <th>Productos</th>
+              <th>Servicios</th>
+              <th>Estado</th>
+              <th>Fecha Creación</th>
+              <th>Fecha Límite</th>
+              <th>Presupuesto</th>
+              <th>Costo Total</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let orden of ordenesFiltrados" class="almacen-row">
+              <td class="id-cell">{{ orden.id }}</td>
+              <td class="codigo-cell">
+                <span class="codigo">{{ orden.codigo }}</span>
+              </td>
+              <td class="productos-cell">
+                <i class="fas fa-boxes text-primary"></i>
+                {{ orden.productos }}
+              </td>
+              <td class="servicios-cell">
+                <i class="fas fa-tools text-secondary"></i>
+                {{ orden.servicios }}
+              </td>
+              <td class="estado-cell">
+                <span class="estado-badge" [ngClass]="'estado-' + orden.estado.toLowerCase()">
+                  <i class="fas" [ngClass]="{
+                    'fa-check-circle': orden.estado.toLowerCase() === 'completado',
+                    'fa-clock': orden.estado.toLowerCase() === 'pendiente',
+                    'fa-times-circle': orden.estado.toLowerCase() === 'cancelado'
+                  }"></i>
+                  {{ orden.estado | titlecase }}
+                </span>
+              </td>
+              <td class="fecha-cell">
+                <i class="fas fa-calendar-plus text-info"></i>
+                {{ orden.fechaCreacion | date:'dd/MM/yyyy' }}
+              </td>
+              <td class="fecha-cell">
+                <i class="fas fa-clock text-warning"></i>
+                <span [ngClass]="getClaseColorFecha(orden.fechaLimite)">
+                  {{ orden.fechaLimite | date:'dd/MM/yyyy' }}
+                </span>
+              </td>
+              <td class="presupuesto-cell">
+                {{ orden.presupuesto | currency:'USD':'symbol':'1.2-2' }}
+              </td>
+              <td class="costo-total-cell">
+                <i class="fas fa-money-bill-wave text-success"></i>
+                {{ orden.costoTotal | currency:'USD':'symbol':'1.2-2' }}
+              </td>
+              <td class="actions-cell">
+                <button
+                  class="action-btn actualizar-btn"
+                  title="Actualizar orden de compra"
+                  (click)="abrirModalActualizar(orden)">
+                  <i class="fas fa-edit"></i>
+                </button>
+
+                <button
+                  class="action-btn detalle-btn"
+                  title="Ver detalles de la orden"
+                  (click)="verDetalles(orden)">
+                  <i class="fas fa-info-circle"></i>
+                </button>
+
+                <button
+                  class="action-btn imprimir-btn"
+                  title="Previsualizar orden de compra"
+                  (click)="imprimirOrdenCompra(orden)">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Template cuando no hay datos -->
+      <ng-template #noDataTemplate>
+        <div class="no-data-container" *ngIf="!loadingData">
+          <!-- Sin resultados de búsqueda -->
+          <div *ngIf="tieneFiltroActivo" class="no-results">
+            <div class="no-data-icon">
+              <i class="fas fa-search-minus"></i>
+            </div>
+            <h3>No se encontraron almacenes</h3>
+            <p>No hay almacenes que coincidan con "<strong>{{ terminoBusqueda }}</strong>"</p>
+            <div class="search-suggestions">
+              <p class="suggestion-text">Intenta buscar por:</p>
+              <ul class="suggestion-list">
+                <li><i class="fas fa-warehouse"></i> Código del almacén</li>
+                <li><i class="fas fa-map-marker-alt"></i> Dirección o ubicación</li>
+                <li><i class="fas fa-hashtag"></i> ID del almacén</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Sin almacenes en el sistema -->
+          <div *ngIf="!tieneFiltroActivo" class="no-users">
+            <div class="no-data-icon">
+              <i class="fas fa-warehouse"></i>
+            </div>
+            <h3>No hay almacenes registrados</h3>
+            <p>Aún no se han registrado almacenes en el sistema</p>
+          </div>
+        </div>
+      </ng-template>
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal para actualizar orden de compra -->
+<div class="modal-overlay" *ngIf="modalActualizar.visible" (click)="cerrarModalActualizar()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">
+        <i class="fas fa-edit"></i>
+        <h2>Actualizar Orden de Compra</h2>
+      </div>
+      <button class="modal-close" (click)="cerrarModalActualizar()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="modal-info" *ngIf="modalActualizar.ordenSeleccionada">
+        <p><strong>Orden:</strong> {{ modalActualizar.ordenSeleccionada.codigo }}</p>
+        <p><strong>ID:</strong> #{{ modalActualizar.ordenSeleccionada.id }}</p>
+      </div>
+
+      <form class="modal-form">
+        <div class="form-group">
+          <label for="fechaLimite">
+            <i class="fas fa-calendar-alt"></i>
+            Fecha Límite
+          </label>
+          <input
+            type="date"
+            id="fechaLimite"
+            class="form-control"
+            [(ngModel)]="modalActualizar.fechaLimite"
+            name="fechaLimite"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label for="presupuesto">
+            <i class="fas fa-dollar-sign"></i>
+            Presupuesto
+          </label>
+          <input
+            type="number"
+            id="presupuesto"
+            class="form-control"
+            [(ngModel)]="modalActualizar.presupuesto"
+            name="presupuesto"
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+            required>
+        </div>
+      </form>
+    </div>
+
+    <div class="modal-footer">
+      <button
+        class="btn-secondary"
+        (click)="cerrarModalActualizar()"
+        [disabled]="modalActualizar.loading">
+        <i class="fas fa-times"></i>
+        Cancelar
+      </button>
+      <button
+        class="btn-primary"
+        (click)="confirmarActualizacion()"
+        [disabled]="modalActualizar.loading">
+        <span *ngIf="modalActualizar.loading" class="spinner-small"></span>
+        <i *ngIf="!modalActualizar.loading" class="fas fa-check"></i>
+        {{ modalActualizar.loading ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+    </div>
+  </div>
+</div>

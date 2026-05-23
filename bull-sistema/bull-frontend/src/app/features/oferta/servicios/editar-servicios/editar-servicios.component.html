@@ -1,0 +1,177 @@
+<div class="editar-servicio-container">
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-container">
+    <div class="loading-content">
+      <i class="fas fa-spinner fa-spin"></i>
+      <p>Cargando información del servicio...</p>
+    </div>
+  </div>
+
+  <!-- Contenido Principal -->
+  <div *ngIf="!loading">
+    <!-- Header -->
+    <div class="editar-header">
+      <div class="header-content">
+        <div class="header-icon">
+          <i class="fas fa-edit"></i>
+        </div>
+        <div class="header-info">
+          <h1>Editar Servicio</h1>
+          <p *ngIf="servicioData">Modificar información de {{ servicioData.nombre }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formulario -->
+    <div class="form-content">
+      <form [formGroup]="servicioForm" (ngSubmit)="actualizarServicio()" class="servicio-form">
+        
+        <!-- Información General -->
+        <div class="form-section">
+          <h3><i class="fas fa-concierge-bell"></i> Información General</h3>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="codigo">Código del Servicio *</label>
+              <input type="text" 
+                     id="codigo"
+                     formControlName="codigo" 
+                     class="form-control"
+                     [class.is-invalid]="hasError('codigo')"
+                     placeholder="Ej: SRV01"
+                     maxlength="5">
+              <div class="invalid-feedback" *ngIf="hasError('codigo')">
+                {{ getErrorMessage('codigo') }}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="precio">Precio *</label>
+              <div class="input-group">
+                <span class="input-group-text">S/</span>
+                <input type="number" 
+                       id="precio"
+                       formControlName="precio" 
+                       class="form-control"
+                       [class.is-invalid]="hasError('precio')"
+                       placeholder="0.00"
+                       min="0.01"
+                       step="0.01">
+                <div class="invalid-feedback" *ngIf="hasError('precio')">
+                  {{ getErrorMessage('precio') }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label for="nombre">Nombre del Servicio *</label>
+              <input type="text" 
+                     id="nombre"
+                     formControlName="nombre" 
+                     class="form-control"
+                     [class.is-invalid]="hasError('nombre')"
+                     placeholder="Ingrese el nombre del servicio"
+                     maxlength="150">
+              <div class="invalid-feedback" *ngIf="hasError('nombre')">
+                {{ getErrorMessage('nombre') }}
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label for="descripcion">Descripción *</label>
+              <textarea id="descripcion"
+                        formControlName="descripcion" 
+                        class="form-control"
+                        [class.is-invalid]="hasError('descripcion')"
+                        placeholder="Describa detalladamente el servicio que se ofrece"
+                        rows="4"
+                        maxlength="500"></textarea>
+              <div class="invalid-feedback" *ngIf="hasError('descripcion')">
+                {{ getErrorMessage('descripcion') }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Información de Clasificación -->
+        <div class="form-section">
+          <h3><i class="fas fa-tags"></i> Clasificación del Servicio</h3>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="tipo">Tipo de Servicio *</label>
+              <select id="tipo" 
+                      formControlName="tipo" 
+                      class="form-control"
+                      [class.is-invalid]="hasError('tipo')">
+                <option value="">Seleccione...</option>
+                <option *ngFor="let option of tiposDisponibles" [value]="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="hasError('tipo')">
+                {{ getErrorMessage('tipo') }}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="estado">Estado *</label>
+              <select id="estado" 
+                      formControlName="estado" 
+                      class="form-control"
+                      [class.is-invalid]="hasError('estado')">
+                <option value="">Seleccione...</option>
+                <option *ngFor="let option of estadosDisponibles" [value]="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="hasError('estado')">
+                {{ getErrorMessage('estado') }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Información Adicional (Solo lectura) -->
+        <div class="form-section" *ngIf="servicioData">
+          <h3><i class="fas fa-info-circle"></i> Información Adicional</h3>
+          
+          <div class="info-row">
+            <div class="info-item">
+              <label>ID del Servicio:</label>
+              <span class="info-value">{{ servicioData.id }}</span>
+            </div>
+            <div class="info-item">
+              <label>Fecha de Creación:</label>
+              <span class="info-value">{{ servicioData.fechaCreacion | date:'dd/MM/yyyy' }}</span>
+            </div>
+            <div class="info-item">
+              <label>Precio Actual:</label>
+              <span class="info-value">{{ servicioData.precio | currency:'PEN':'symbol':'1.2-2' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botones -->
+        <div class="form-actions">
+          <button type="button" 
+                  class="btn btn-secondary" 
+                  (click)="cancelar()"
+                  [disabled]="loading">
+            <i class="fas fa-times"></i> Cancelar
+          </button>
+          <button type="submit" 
+                  class="btn btn-primary" 
+                  [disabled]="servicioForm.invalid || loading">
+            <i class="fas" [ngClass]="loading ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+            {{ loading ? 'Actualizando...' : 'Actualizar Servicio' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

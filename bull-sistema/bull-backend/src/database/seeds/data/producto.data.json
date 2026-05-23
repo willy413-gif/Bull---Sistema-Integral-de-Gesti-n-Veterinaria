@@ -1,0 +1,35 @@
+[
+  {
+    "codigo": "P001",
+    "nombre": "Paracetamol 500mg",
+    "precioUnitario": 2.50,
+    "fechaCreacion": "2025-09-16",
+    "stock": 100,
+    "estado": "disponible",
+    "tipo": "bien",
+    "presentacion":["caja","blister","unidad"],
+    "almacenId": 1
+  },
+  {
+    "codigo": "P002",
+    "nombre": "Vacuna Hepatitis B",
+    "precioUnitario": 45.00,
+    "fechaCreacion": "2025-09-16",
+    "stock": 50,
+    "estado": "disponible",
+    "tipo": "servicio",
+    "presentacion":[],
+    "almacenId": 1
+  },
+  {
+    "codigo": "P003",
+    "nombre": "Ibuprofeno 400mg",
+    "precioUnitario": 3.75,
+    "fechaCreacion": "2025-09-16",
+    "stock": 75,
+    "estado": "disponible",
+    "tipo": "bien",
+    "presentacion":["caja"],
+    "almacenId": 2
+  }
+]

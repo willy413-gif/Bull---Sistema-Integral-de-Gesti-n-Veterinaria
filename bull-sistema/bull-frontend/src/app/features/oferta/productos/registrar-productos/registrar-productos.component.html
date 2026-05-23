@@ -1,0 +1,236 @@
+<div class="registrar-producto-container">
+  <!-- Header -->
+  <div class="registrar-header">
+    <div class="header-content">
+      <div class="header-icon">
+        <i class="fas fa-box"></i>
+      </div>
+      <div class="header-info">
+        <h1>Registrar Nuevo Producto</h1>
+        <p>Completa la información del nuevo producto del inventario</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulario -->
+  <div class="form-content">
+    <form [formGroup]="productoForm" (ngSubmit)="registrarProducto()" class="producto-form">
+
+      <!-- Información General -->
+      <div class="form-section">
+        <h3><i class="fas fa-info-circle"></i> Información General</h3>
+
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="nombre">Nombre del Producto *</label>
+            <input type="text"
+                   id="nombre"
+                   formControlName="nombre"
+                   class="form-control"
+                   [class.is-invalid]="hasError('nombre')"
+                   placeholder="Ingrese el nombre del producto"
+                   maxlength="100">
+            <div class="invalid-feedback" *ngIf="hasError('nombre')">
+              {{ getErrorMessage('nombre') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="tipo">Tipo de Producto *</label>
+            <select id="tipo"
+                    formControlName="tipo"
+                    class="form-control"
+                    [class.is-invalid]="hasError('tipo')">
+              <option value="">Seleccione el tipo...</option>
+              <option *ngFor="let tipo of tiposProducto" [value]="tipo">
+                {{ tipo | titlecase }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('tipo')">
+              {{ getErrorMessage('tipo') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="estado">Estado del Producto *</label>
+            <select id="estado"
+                    formControlName="estado"
+                    class="form-control"
+                    [class.is-invalid]="hasError('estado')">
+              <option value="">Seleccione el estado...</option>
+              <option *ngFor="let estado of estadosProducto" [value]="estado">
+                {{ estado | titlecase }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('estado')">
+              {{ getErrorMessage('estado') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="almacen">Almacén *</label>
+            <select id="almacen"
+                    formControlName="almacen"
+                    class="form-control"
+                    [class.is-invalid]="hasError('almacen')">
+              <option value="">Seleccione el almacén...</option>
+              <option *ngFor="let almacen of almacenes" [value]="almacen.codigo">
+                Almacén {{ almacen.codigo }} - {{ almacen.direccion }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('almacen')">
+              {{ getErrorMessage('almacen') }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stock por Presentación -->
+      <div class="form-section">
+        <h3>
+          <i class="fas fa-boxes"></i> 
+          Stock por Presentación (Máximo 3)
+          <button type="button" 
+                  class="btn-add-presentation"
+                  (click)="agregarPresentacion()"
+                  [disabled]="!puedeAgregarPresentacion()"
+                  [title]="puedeAgregarPresentacion() ? 'Agregar nueva presentación' : 'Máximo 3 presentaciones permitidas'">
+            <i class="fas fa-plus"></i>
+          </button>
+        </h3>
+
+        <!-- Indicador de presentaciones disponibles -->
+        <div *ngIf="stockPresentaciones.length > 0" class="presentations-indicator">
+          <div class="indicator-item" 
+               *ngFor="let tipo of tiposPresentacion"
+               [ngClass]="{
+                 'indicator-used': isPresentacionEnUso(tipo),
+                 'indicator-available': !isPresentacionEnUso(tipo)
+               }">
+            <i class="fas" [ngClass]="{
+              'fa-check-circle': isPresentacionEnUso(tipo),
+              'fa-circle': !isPresentacionEnUso(tipo)
+            }"></i>
+            <span>{{ tipo | titlecase }}</span>
+          </div>
+        </div>
+
+        <div class="stock-presentations">
+          <div *ngFor="let stockItem of stockPresentaciones; let i = index" 
+               class="presentation-card">
+            <div class="presentation-header">
+              <span class="presentation-number">
+                <i class="fas fa-box"></i>
+                Presentación {{ i + 1 }}
+                <span *ngIf="stockItem.presentacion" class="presentation-type">
+                  ({{ stockItem.presentacion | titlecase }})
+                </span>
+              </span>
+              <button type="button" 
+                      class="btn-remove-presentation"
+                      (click)="eliminarPresentacion(i)"
+                      title="Eliminar presentación">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+
+            <div class="presentation-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Tipo de Presentación * 
+                    <small class="text-muted">(Cada tipo solo una vez)</small>
+                  </label>
+                  <select [(ngModel)]="stockItem.presentacion"
+                          (ngModelChange)="onPresentacionChange(i, $event)"
+                          [ngModelOptions]="{standalone: true}"
+                          class="form-control"
+                          required>
+                    <option value="">Seleccione...</option>
+                    <option *ngFor="let presentacion of tiposPresentacion" 
+                            [value]="presentacion"
+                            [disabled]="isPresentacionEnUso(presentacion) && stockItem.presentacion !== presentacion">
+                      {{ presentacion | titlecase }}
+                      <span *ngIf="isPresentacionEnUso(presentacion) && stockItem.presentacion !== presentacion">
+                        (Ya agregada)
+                      </span>
+                    </option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label>Precio Unitario (S/.) *</label>
+                  <input type="number"
+                         [(ngModel)]="stockItem.precioUnitario"
+                         [ngModelOptions]="{standalone: true}"
+                         class="form-control"
+                         placeholder="0.00"
+                         min="0"
+                         step="0.01"
+                         required>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Stock Inicial *</label>
+                  <input type="number"
+                         [(ngModel)]="stockItem.stock"
+                         [ngModelOptions]="{standalone: true}"
+                         class="form-control"
+                         placeholder="0"
+                         min="0"
+                         required>
+                </div>
+
+                <div class="form-group">
+                  <label>Stock Mínimo *</label>
+                  <input type="number"
+                         [(ngModel)]="stockItem.stockMinimo"
+                         [ngModelOptions]="{standalone: true}"
+                         class="form-control"
+                         placeholder="0"
+                         min="0"
+                         required>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mensaje cuando no hay presentaciones -->
+          <div *ngIf="stockPresentaciones.length === 0" class="no-presentations">
+            <i class="fas fa-box-open"></i>
+            <p>No hay presentaciones agregadas</p>
+            <button type="button" 
+                    class="btn btn-primary"
+                    (click)="agregarPresentacion()">
+              <i class="fas fa-plus"></i>
+              Agregar Primera Presentación
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones -->
+      <div class="form-actions">
+        <button type="button" 
+                class="btn btn-secondary" 
+                (click)="volver()"
+                [disabled]="isLoading">
+          <i class="fas fa-times"></i> 
+          Cancelar
+        </button>
+        <button type="submit"
+                class="btn btn-primary"
+                [disabled]="productoForm.invalid || stockPresentaciones.length === 0 || isLoading">
+          <i class="fas fa-spinner fa-spin" *ngIf="isLoading"></i>
+          <i class="fas fa-save" *ngIf="!isLoading"></i> 
+          {{ isLoading ? 'Registrando...' : 'Registrar Producto' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

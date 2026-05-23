@@ -1,0 +1,331 @@
+<div class="usuarios-container">
+  <!-- Header de Usuarios -->
+  <div class="usuarios-header">
+    <div class="header-content">
+      <div class="header-icon-title">
+        <div class="header-icon">
+          <i class="fas fa-users"></i>
+        </div>
+        <div class="header-info">
+          <h1>Gestión de Usuarios</h1>
+          <p>Administra los usuarios del sistema</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <!-- Botones de acción -->
+        <div class="action-buttons">
+          <button class="btn-primary" (click)="agregarUsuario()">
+            <i class="fas fa-user-plus"></i>
+            Nuevo Usuario
+          </button>
+          <button class="btn-secondary" (click)="actualizarUsuarios()" [disabled]="loading">
+            <span *ngIf="loading" class="spinner-small"></span>
+            <i *ngIf="!loading" class="fas fa-sync-alt" [class.fa-spin]="loading"></i>
+            {{ loading ? 'Actualizando...' : 'Actualizar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido de Usuarios -->
+  <div class="usuarios-content">
+    <div class="content-section">
+      <div class="section-header">
+        <div class="section-title">
+          <h2><i class="fas fa-list"></i> Lista de Usuarios</h2>
+            <!-- Conteo en esquina superior derecha -->
+          <div class="table-header-info">
+            <span class="results-count">
+              <i class="fas fa-users"></i>
+              {{ totalUsuariosFiltrados }} de {{ totalUsuarios }} usuarios
+            </span>
+          </div>
+        </div>
+
+        <!-- Controles de filtros en cabecera de tabla -->
+        <div class="table-filters">
+          <!-- Filtro de estado -->
+          <div class="filter-group">
+            <select class="filter-select"
+                    [(ngModel)]="estadoFiltro"
+                    (change)="onEstadoFiltroChange()">
+              <option *ngFor="let estado of estadosDisponibles"
+                      [value]="estado.value">
+                {{ estado.label }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Búsqueda -->
+          <div class="search-box-table">
+            <i class="fas fa-search"></i>
+            <input type="text"
+                   placeholder="Buscar usuarios..."
+                   [(ngModel)]="searchTerm"
+                   (input)="filtrarUsuarios()"
+                   (keydown.escape)="limpiarBusqueda()">
+            <button *ngIf="tieneBusquedaActiva"
+                    class="clear-search-btn"
+                    (click)="limpiarBusqueda()"
+                    title="Limpiar búsqueda">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+
+          <!-- Botón para limpiar todos los filtros (al final) -->
+          <button *ngIf="tieneFiltroActivo"
+                  class="btn-clear-filters"
+                  (click)="limpiarTodosFiltros()"
+                  title="Limpiar todos los filtros">
+            <i class="fas fa-filter-circle-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Etiquetas de filtros activos -->
+        <div class="active-filters" *ngIf="tieneFiltroActivo">
+          <span class="filter-tag" *ngIf="tieneEstadoFiltroActivo">
+            <i class="fas fa-filter"></i>
+            Estado: {{ getEstadoLabel(estadoFiltro) }}
+          </span>
+          <span class="filter-tag" *ngIf="tieneBusquedaActiva">
+            <i class="fas fa-search"></i>
+            "{{ searchTerm }}"
+          </span>
+        </div>
+      </div>
+
+      <!-- Spinner de carga -->
+      <div *ngIf="loading" class="loading-container">
+        <div class="loading-spinner">
+          <i class="fas fa-spinner fa-spin"></i>
+        </div>
+        <p>Cargando usuarios...</p>
+      </div>
+
+      <!-- Tabla de Usuarios -->
+      <div class="table-container" *ngIf="!loading && usuarios.length > 0; else noDataTemplate">
+        <table class="usuarios-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nombre</th>
+              <th>DNI</th>
+              <th>Usuario</th>
+              <th>Rol</th>
+              <th>Estado</th>
+              <th>Fecha Registro</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let usuario of usuariosFiltrados"
+                class="usuario-row"
+                [class.loading]="isActionLoading(usuario.id)">
+              <td class="id-cell">{{ usuario.id }}</td>
+
+              <td class="user-cell">
+                <div class="user-info">
+                  <div class="user-avatar">
+                    <i class="fas fa-user"></i>
+                  </div>
+                  <div class="user-details">
+                    <span class="user-name">{{ usuario.nombre }}</span>
+                    <span class="user-cargo">{{ usuario.cargo }}</span>
+                  </div>
+                </div>
+              </td>
+
+              <td class="personal-cell">
+                <div class="personal-info">
+                  <span class="dni">
+                    <i class="fas fa-id-card"></i>
+                    {{ usuario.dni }}
+                  </span>
+                </div>
+              </td>
+
+              <td class="contact-cell">
+                <div class="contact-info">
+                  <span class="email">
+                    <i class="fas fa-envelope"></i>
+                    {{ usuario.email }}
+                  </span>
+                </div>
+              </td>
+
+              <td class="role-cell">
+                <span class="role-badge" [class]="'role-' + usuario.role.toLowerCase()">
+                  <i class="fas" [class.fa-crown]="usuario.role === RoleUser.ADMIN"
+                      [class.fa-user-md]="usuario.role === RoleUser.VETERINARIO"
+                      [class.fa-user]="usuario.role === RoleUser.RECEPCIONISTA"></i>
+                  {{ getRoleLabel(usuario.role) }}
+                </span>
+              </td>
+
+              <td class="status-cell">
+                <span class="status-badge" [class]="'status-' + usuario.estado.toLowerCase()">
+                  <i class="fas" [class.fa-check-circle]="usuario.estado === 'active'"
+                      [class.fa-ban]="usuario.estado === 'baneado'"
+                      [class.fa-pause-circle]="usuario.estado === 'deshabilitado'"></i>
+                  {{ getEstadoLabel(usuario.estado) }}
+                </span>
+              </td>
+
+              <td class="date-cell">
+                <span class="date-text">{{ usuario.fechaCreacion | date:'dd/MM/yyyy' }}</span>
+              </td>
+
+              <td class="actions-cell">
+                <div class="action-buttons">
+                  <button class="btn-action btn-role"
+                          (click)="abrirModalRol(usuario)"
+                          [disabled]="isActionLoading(usuario.id)"
+                          title="Cambiar rol">
+                    <i class="fas fa-user-tag"></i>
+                  </button>
+
+                  <button class="btn-action btn-toggle"
+                          (click)="toggleEstadoUsuario(usuario)"
+                          [disabled]="isActionLoading(usuario.id)"
+                          [title]="usuario.estado === 'active' ? 'Desactivar usuario' : 'Activar usuario'">
+                    <span *ngIf="isActionLoading(usuario.id)" class="spinner-small"></span>
+                    <i *ngIf="!isActionLoading(usuario.id)" class="fas"
+                       [class.fa-ban]="usuario.estado === 'active'"
+                       [class.fa-check]="usuario.estado !== 'active'"></i>
+                  </button>
+
+                  <button class="btn-action btn-delete"
+                          (click)="eliminarUsuario(usuario)"
+                          [disabled]="isActionLoading(usuario.id)"
+                          title="Eliminar usuario">
+                    <span *ngIf="isActionLoading(usuario.id)" class="spinner-small"></span>
+                    <i *ngIf="!isActionLoading(usuario.id)" class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Template cuando no hay datos -->
+      <ng-template #noDataTemplate>
+        <div class="no-data-container" *ngIf="!loading">
+          <!-- Sin resultados de búsqueda -->
+          <div *ngIf="tieneFiltroActivo" class="no-results">
+            <div class="no-data-icon">
+              <i class="fas fa-search-minus"></i>
+            </div>
+            <h3>No se encontraron usuarios</h3>
+            <p>No hay usuarios que coincidan con "<strong>{{ searchTerm }}</strong>"</p>
+            <div class="search-suggestions">
+              <p class="suggestion-text">Intenta buscar por:</p>
+              <ul class="suggestion-list">
+                <li><i class="fas fa-user"></i> Nombre completo</li>
+                <li><i class="fas fa-envelope"></i> Dirección de email</li>
+                <li><i class="fas fa-id-card"></i> Número de DNI</li>
+                <li><i class="fas fa-briefcase"></i> Cargo o puesto</li>
+                <li><i class="fas fa-user-tag"></i> Rol (admin, user)</li>
+                <li><i class="fas fa-toggle-on"></i> Estado (activo, deshabilitado)</li>
+              </ul>
+            </div>
+            <button class="btn-secondary" (click)="limpiarBusqueda()">
+              <i class="fas fa-times"></i>
+              Limpiar búsqueda
+            </button>
+          </div>
+
+          <!-- Sin usuarios en el sistema -->
+          <div *ngIf="!tieneFiltroActivo" class="no-users">
+            <div class="no-data-icon">
+              <i class="fas fa-users-slash"></i>
+            </div>
+            <h3>No hay usuarios registrados</h3>
+            <p>Comienza agregando el primer usuario al sistema</p>
+            <button class="btn-primary" (click)="agregarUsuario()">
+              <i class="fas fa-user-plus"></i>
+              Agregar Usuario
+            </button>
+          </div>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para cambiar rol -->
+<div class="modal-overlay" *ngIf="modalRol.visible" (click)="cerrarModalRol()">
+  <div class="modal-dialog" (click)="$event.stopPropagation()">
+    <!-- Header del Modal -->
+    <div class="modal-header">
+      <h4>
+        <i class="fas fa-user-tag"></i>
+        Cambiar Rol de Usuario
+      </h4>
+      <button class="modal-close" (click)="cerrarModalRol()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Body del Modal -->
+    <div class="modal-body">
+      <!-- Información del Usuario (Simplificada) -->
+      <div class="usuario-info" *ngIf="modalRol.usuario">
+        <div class="usuario-actual">
+          <span class="usuario-nombre">{{ modalRol.usuario.email }}</span>
+          <span class="rol-actual" [class.admin]="modalRol.usuario.role === RoleUser.ADMIN"
+                                   [class.veterinario]="modalRol.usuario.role === RoleUser.VETERINARIO"
+                                   [class.recepcionista]="modalRol.usuario.role === RoleUser.RECEPCIONISTA">
+            <i class="fas" [class.fa-crown]="modalRol.usuario.role === RoleUser.ADMIN"
+                [class.fa-user-md]="modalRol.usuario.role === RoleUser.VETERINARIO"
+                [class.fa-user]="modalRol.usuario.role === RoleUser.RECEPCIONISTA"></i>
+            {{ getRoleLabel(modalRol.usuario.role) }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Selección de Nuevo Rol (Simplificada) -->
+      <div class="roles-selection">
+        <h6>Cambiar a:</h6>
+        <div class="roles-opciones">
+          <div *ngFor="let rol of rolesDisponibles"
+               class="rol-option simple"
+               [class.selected]="modalRol.rolSeleccionado === rol.value"
+               [class.disabled]="rol.value === modalRol.usuario?.role"
+               (click)="rol.value !== modalRol.usuario?.role && (modalRol.rolSeleccionado = rol.value)">
+
+            <div class="rol-content">
+              <i class="fas" [class]="rol.icon"
+                 [class.admin-icon]="rol.value === RoleUser.ADMIN"
+                 [class.veterinario-icon]="rol.value === RoleUser.VETERINARIO"
+                 [class.recepcionista-icon]="rol.value === RoleUser.RECEPCIONISTA"></i>
+              <span class="rol-name">{{ rol.label }}</span>
+              <i class="fas fa-check selection-check" *ngIf="modalRol.rolSeleccionado === rol.value"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer del Modal -->
+    <div class="modal-footer simple">
+      <button
+        type="button"
+        class="btn-simple btn-cancel"
+        (click)="cerrarModalRol()"
+        [disabled]="modalRol.loading">
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="btn-simple btn-confirm"
+        (click)="cambiarRol()"
+        [disabled]="!modalRol.rolSeleccionado || modalRol.loading || modalRol.rolSeleccionado === modalRol.usuario?.role">
+        <span *ngIf="modalRol.loading">Cambiando...</span>
+        <span *ngIf="!modalRol.loading">Cambiar</span>
+      </button>
+    </div>
+  </div>
+</div>

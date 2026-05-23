@@ -1,0 +1,14 @@
+[
+    {
+        "nombre": "Servicio de Consultoría",
+        "descripcion": "Asesoramiento experto en diversas áreas."
+    },
+    {
+        "nombre": "Mantenimiento de Software",
+        "descripcion": "Actualizaciones y soporte técnico continuo."
+    },
+    {
+        "nombre": "Desarrollo Web",
+        "descripcion": "Creación y diseño de sitios web personalizados."
+    }
+]

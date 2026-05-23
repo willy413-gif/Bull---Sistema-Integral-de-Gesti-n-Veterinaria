@@ -1,0 +1,356 @@
+<div class="citas-container">
+  <!-- Header de Citas -->
+  <div class="citas-header">
+    <div class="header-content">
+      <div class="header-icon-title">
+        <div class="header-icon">
+          <i class="fas fa-calendar-alt"></i>
+        </div>
+        <div class="header-info">
+          <h1>Gestión de Citas</h1>
+          <p>Administra las citas médicas del centro veterinario</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <!-- Botones de acción -->
+        <div class="action-buttons">
+          <button class="btn-secondary" (click)="cargarCitas()" [disabled]="cargando">
+            <span *ngIf="cargando" class="spinner-small"></span>
+            <i *ngIf="!cargando" class="fas fa-sync-alt" [class.fa-spin]="cargando"></i>
+            {{ cargando ? 'Actualizando...' : 'Actualizar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido de Citas -->
+  <div class="citas-content">
+    <div class="content-section">
+      <div class="section-header">
+        <div class="section-title">
+          <h2><i class="fas fa-list"></i> Lista de Citas</h2>
+            <!-- Conteo en esquina superior derecha -->
+          <div class="table-header-info">
+            <span class="results-count">
+              <i class="fas fa-calendar-check"></i>
+              {{ citasFiltradas.length }} de {{ citas.length }} citas
+            </span>
+          </div>
+        </div>
+
+        <!-- Controles de filtros en cabecera de tabla -->
+        <div class="table-filters">
+          <!-- Filtro de estado -->
+          <div class="filter-group">
+            <select class="filter-select"
+                    [(ngModel)]="filtroEstado"
+                    (change)="onFiltroEstadoChange()">
+              <option *ngFor="let estado of estadosDisponibles" [value]="estado.value">
+                {{ estado.label }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Filtro de fecha -->
+          <div class="filter-group">
+            <select class="filter-select"
+                    [(ngModel)]="filtroFecha"
+                    (change)="onFiltroFechaChange()">
+              <option *ngFor="let opcion of opcionesFecha" [value]="opcion.value">
+                {{ opcion.label }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Controles de rango personalizado -->
+          <div class="filter-group date-range-group" *ngIf="filtroFecha === 'rango_personalizado'">
+            <div class="date-range-inputs">
+              <input type="date"
+                     class="filter-input date-input"
+                     placeholder="Fecha inicio"
+                     [(ngModel)]="fechaInicio"
+                     (change)="onFechaInicioChange()">
+              <span class="date-separator">-</span>
+              <input type="date"
+                     class="filter-input date-input"
+                     placeholder="Fecha fin"
+                     [(ngModel)]="fechaFin"
+                     (change)="onFechaFinChange()">
+            </div>
+          </div>
+
+          <!-- Filtro de tipo de servicio -->
+          <div class="filter-group">
+            <select class="filter-select"
+                    [(ngModel)]="filtroTipoServicio"
+                    (change)="onFiltroTipoServicioChange()">
+              <option *ngFor="let tipo of tiposServicioDisponibles" [value]="tipo.value">
+                {{ tipo.label }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Búsqueda -->
+          <div class="search-box-table">
+            <i class="fas fa-search"></i>
+            <input type="text"
+                   placeholder="Buscar por paciente, cliente o tipo de cita..."
+                   [(ngModel)]="filtroBusqueda"
+                   (input)="onBusquedaChange()"
+                   (keydown.escape)="limpiarBusqueda()">
+            <button *ngIf="filtroBusqueda"
+                    class="clear-search-btn"
+                    (click)="limpiarBusqueda()"
+                    title="Limpiar búsqueda">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+
+          <!-- Botón para limpiar todos los filtros -->
+          <button *ngIf="tieneFiltroActivo"
+                  class="btn-clear-filters"
+                  (click)="limpiarTodosFiltros()"
+                  title="Limpiar todos los filtros">
+            <i class="fas fa-filter-circle-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Etiquetas de filtros activos -->
+        <div class="active-filters" *ngIf="tieneFiltroActivo">
+          <span class="filter-tag" *ngIf="filtroEstado !== 'todas'">
+            <i class="fas fa-info-circle"></i>
+            Estado: {{ filtroEstado | titlecase }}
+          </span>
+          <span class="filter-tag" *ngIf="filtroFecha !== 'todas'">
+            <i class="fas fa-calendar"></i>
+            Fecha: {{ filtroFecha === 'hoy' ? 'Solo hoy' : filtroFecha }}
+          </span>
+          <span class="filter-tag" *ngIf="filtroTipoServicio !== 'todos'">
+            <i class="fas fa-tag"></i>
+            Tipo: {{ filtroTipoServicio | titlecase }}
+          </span>
+          <span class="filter-tag" *ngIf="filtroBusqueda">
+            <i class="fas fa-search"></i>
+            "{{ filtroBusqueda }}"
+          </span>
+        </div>
+      </div>
+
+      <!-- Spinner de carga -->
+      <div *ngIf="cargando" class="loading-container">
+        <div class="loading-spinner">
+          <i class="fas fa-spinner fa-spin"></i>
+        </div>
+        <p>Cargando citas...</p>
+      </div>
+
+      <!-- Tabla de Citas -->
+      <div class="table-container" *ngIf="!cargando && citas.length > 0; else noDataTemplate">
+        <table class="citas-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Fecha & Hora</th>
+              <th>Paciente</th>
+              <th>Cliente</th>
+              <th>Tipo de Cita</th>
+              <th>Encargado</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let cita of citasPaginadas; trackBy: trackByCitaId"
+                class="cita-row">
+              <td class="id-cell">{{ cita.id }}</td>
+
+              <!-- Fecha y Hora -->
+              <td class="datetime-cell">
+                <div class="datetime-info">
+                  <span class="fecha">
+                    <i class="fas fa-calendar"></i>
+                    {{ formatearFecha(cita.fechaProgramada) }}
+                  </span>
+                  <span class="hora">
+                    <i class="fas fa-clock"></i>
+                    {{ formatearHora(cita.horaProgramada) }}
+                  </span>
+                </div>
+              </td>
+
+              <!-- Paciente -->
+              <td class="paciente-cell">
+                <div class="paciente-info">
+                  <div class="paciente-details">
+                    <span class="paciente-nombre">{{ cita.Paciente.nombre }}</span>
+                    <span class="paciente-raza">{{ cita.Paciente.raza }}</span>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Cliente -->
+              <td class="cliente-cell">
+                <div class="cliente-info">
+                  <div class="cliente-details">
+                    <span class="cliente-nombre">{{ cita.Paciente.cliente.nombre }}</span>
+                    <span class="cliente-telefono">
+                      <i class="fas fa-phone"></i>
+                      {{ cita.Paciente.cliente.telefono }}
+                    </span>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Tipo de Cita -->
+              <td class="servicio-cell">
+                <div class="servicio-info">
+                  <span class="servicio-nombre">{{ cita.tipoCita.nombre }}</span>
+                  <span class="servicio-tipo">
+                    <i class="fas fa-tag"></i>
+                    {{ cita.tipoCita.tipo }}
+                  </span>
+                  <span class="servicio-precio">
+                    S/. {{ cita.tipoCita.precio }}
+                  </span>
+                </div>
+              </td>
+
+              <!-- Encargado -->
+              <td class="encargado-cell">
+                <div *ngIf="cita.encargado; else noAsignado" class="encargado-info">
+                  <div class="encargado-avatar">
+                    <i class="fas fa-user-md"></i>
+                  </div>
+                  <div class="encargado-details">
+                    <span class="encargado-nombre">{{ cita.encargado.nombre }}</span>
+                    <span class="encargado-dni">{{ cita.encargado.dni }}</span>
+                  </div>
+                </div>
+                <ng-template #noAsignado>
+                  <span class="no-asignado">
+                    <i class="fas fa-user-slash"></i>
+                    No asignado
+                  </span>
+                </ng-template>
+              </td>
+
+              <!-- Estado -->
+              <td class="status-cell">
+                <span class="status-badge" [class]="'status-' + cita.estado.toLowerCase()">
+                  <i class="fas"
+                     [class.fa-clock]="cita.estado.toLowerCase() === 'programada'"
+                     [class.fa-check-circle]="cita.estado.toLowerCase() === 'atendida'"
+                     [class.fa-times-circle]="cita.estado.toLowerCase() === 'cancelada'"></i>
+                  {{ cita.estado | titlecase }}
+                </span>
+              </td>
+
+              <!-- Acciones -->
+              <td class="actions-cell">
+                <div class="action-buttons">
+
+                  <button class="btn-action btn-editar"
+                          (click)="abrirModalActualizar(cita)"
+                          [disabled]="cita.estado.toLowerCase() !== 'programada'"
+                          title="Reprogramar cita">
+                    <i class="fas fa-edit"></i>
+                  </button>
+
+                  <button class="btn-action btn-cancelar"
+                          (click)="cancelarCita(cita)"
+                          [disabled]="cita.estado.toLowerCase() !== 'programada'"
+                          title="Cancelar cita">
+                    <i class="fas fa-times"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Controles de Paginación -->
+        <div class="pagination-container" *ngIf="totalPaginas > 1">
+          <div class="pagination-info">
+            <span>Página {{ paginaActual }} de {{ totalPaginas }}</span>
+            <span class="showing-info">
+              Mostrando {{ (paginaActual - 1) * elementosPorPagina + 1 }}-{{ elementoFinal }}
+              de {{ citasFiltradas.length }} citas
+            </span>
+          </div>
+
+          <div class="pagination-controls">
+            <button
+              class="btn-pagination"
+              (click)="paginaAnterior()"
+              [disabled]="paginaActual === 1">
+              <i class="fas fa-chevron-left"></i>
+              Anterior
+            </button>
+
+            <div class="pagination-numbers">
+              <button
+                *ngFor="let pagina of paginasVisibles"
+                class="btn-page-number"
+                [class.active]="pagina === paginaActual"
+                (click)="cambiarPagina(pagina)">
+                {{ pagina }}
+              </button>
+            </div>
+
+            <button
+              class="btn-pagination"
+              (click)="paginaSiguiente()"
+              [disabled]="paginaActual === totalPaginas">
+              Siguiente
+              <i class="fas fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Template cuando no hay datos -->
+      <ng-template #noDataTemplate>
+        <div class="no-data-container" *ngIf="!cargando">
+          <!-- Sin resultados de búsqueda -->
+          <div *ngIf="tieneFiltroActivo" class="no-results">
+            <div class="no-data-icon">
+              <i class="fas fa-search-minus"></i>
+            </div>
+            <h3>No se encontraron citas</h3>
+            <p>No hay citas que coincidan con los filtros aplicados</p>
+            <div class="search-suggestions">
+              <p class="suggestion-text">Intenta buscar por:</p>
+              <ul class="suggestion-list">
+                <li><i class="fas fa-paw"></i> Nombre del paciente</li>
+                <li><i class="fas fa-dog"></i> Raza del paciente</li>
+                <li><i class="fas fa-user"></i> Nombre del cliente</li>
+                <li><i class="fas fa-phone"></i> Teléfono del cliente</li>
+                <li><i class="fas fa-stethoscope"></i> Nombre del servicio</li>
+                <li><i class="fas fa-tag"></i> Tipo de servicio</li>
+                <li><i class="fas fa-user-md"></i> Nombre del encargado</li>
+              </ul>
+            </div>
+            <button class="btn-secondary" (click)="limpiarTodosFiltros()">
+              <i class="fas fa-times"></i>
+              Limpiar filtros
+            </button>
+          </div>
+
+          <!-- Sin citas en el sistema -->
+          <div *ngIf="!tieneFiltroActivo" class="no-citas">
+            <div class="no-data-icon">
+              <i class="fas fa-calendar-times"></i>
+            </div>
+            <h3>No hay citas registradas</h3>
+            <p>Comienza creando la primera cita del sistema</p>
+            <button class="btn-primary" (click)="navegarANuevaCita()">
+              <i class="fas fa-plus"></i>
+              Crear Primera Cita
+            </button>
+          </div>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>

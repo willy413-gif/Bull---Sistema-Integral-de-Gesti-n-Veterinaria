@@ -1,0 +1,35 @@
+[
+  {
+    "nombre": "María Elena Vásquez González",
+    "telefono": "987654321",
+    "docIdentidad": "45123456",
+    "tipoDoc": "dni",
+    "direccion": "Av. Los Libertadores 1234, San Isidro, Lima",
+    "correo": "maria.vasquez@gmail.com",
+    "fechaRegistro": "2024-01-15",
+    "tipoCliente": "natural",
+    "estado": "habilitado"
+  },
+  {
+    "nombre": "Constructora Los Andes S.A.C.",
+    "telefono": "014567890",
+    "docIdentidad": "20567891234",
+    "tipoDoc": "ruc",
+    "direccion": "Jr. Amazonas 567, Cercado de Lima, Lima",
+    "correo": "contacto@constructoralosandes.com",
+    "fechaRegistro": "2024-02-20",
+    "tipoCliente": "juridico",
+    "estado": "habilitado"
+  },
+  {
+    "nombre": "Carlos Andrés Mendoza Torres",
+    "telefono": "956123789",
+    "docIdentidad": "72456789",
+    "tipoDoc": "dni",
+    "direccion": "Calle Las Flores 890, Miraflores, Lima",
+    "correo": "carlos.mendoza@outlook.com",
+    "fechaRegistro": "2024-03-10",
+    "tipoCliente": "natural",
+    "estado": "baneado"
+  }
+]

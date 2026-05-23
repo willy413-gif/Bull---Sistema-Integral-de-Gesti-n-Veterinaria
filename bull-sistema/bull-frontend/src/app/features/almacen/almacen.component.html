@@ -1,0 +1,333 @@
+<div class="almacen-container">
+  <!-- Header de Almacén -->
+  <div class="almacen-header">
+    <div class="header-content">
+      <div class="header-icon-title">
+        <div class="header-icon">
+          <i class="fas fa-warehouse"></i>
+        </div>
+        <div class="header-info">
+          <h1>Gestión de Almacenes</h1>
+          <p>Consulta los almacenes donde se encuentra tu mercadería</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <!-- Botones de acción -->
+        <div class="action-buttons">
+          <button class="btn-primary" (click)="agregarAlmacen()">
+            <i class="fas fa-warehouse"></i>
+            Nuevo almacen
+          </button>
+          <button class="btn-secondary" (click)="ListarAlmacenes()" [disabled]="loadingData">
+            <span *ngIf="loadingData" class="spinner-small"></span>
+            <i *ngIf="!loadingData" class="fas fa-sync-alt" [class.fa-spin]="loadingData"></i>
+            {{ loadingData ? 'Actualizando...' : 'Actualizar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido de Almacenes -->
+  <div class="almacen-content">
+    <div class="content-section">
+      <div class="section-header">
+        <div class="section-title">
+          <h2><i class="fas fa-list"></i> Lista de Almacenes</h2>
+            <!-- Conteo en esquina superior derecha -->
+          <div class="table-header-info">
+            <span class="results-count">
+              <i class="fas fa-warehouse"></i>
+              {{ totalAlmacenesFiltrados }} de {{ almacenData.length }} almacenes
+            </span>
+          </div>
+        </div>
+
+        <!-- Controles de filtros en cabecera de tabla -->
+        <div class="table-filters">
+          <!-- Filtro de estado -->
+          <div class="filter-group">
+            <select class="filter-select"
+                    placeholder="Filtrar por estado"
+                    [(ngModel)]="estadoFiltro"
+                    (change)="onEstadoFiltroChange()">
+                <option *ngFor="let estado of estadosDisponibles"
+                      [value]="estado.value">
+                {{ estado.label || 'Todos' }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Búsqueda -->
+          <div class="search-box-table">
+            <i class="fas fa-search"></i>
+            <input type="text"
+                   placeholder="Buscar almacenes..."
+                   [(ngModel)]="terminoBusqueda"
+                   (input)="filtrarAlmacenes()"
+                   (keydown.escape)="limpiarBusqueda()">
+            <button *ngIf="tieneBusquedaActiva"
+                    class="clear-search-btn"
+                    (click)="limpiarBusqueda()"
+                    title="Limpiar búsqueda">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+
+          <!-- Botón para limpiar todos los filtros (al final) -->
+          <button *ngIf="tieneFiltroActivo"
+                  class="btn-clear-filters"
+                  (click)="limpiarTodosFiltros()"
+                  title="Limpiar todos los filtros">
+            <i class="fas fa-filter-circle-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Etiquetas de filtros activos -->
+        <div class="active-filters" *ngIf="tieneFiltroActivo">
+          <span class="filter-tag" *ngIf="tieneEstadoFiltroActivo">
+            <i class="fas fa-filter"></i>
+            Estado: {{ estadoFiltro | titlecase }}
+          </span>
+          <span class="filter-tag" *ngIf="tieneBusquedaActiva">
+            <i class="fas fa-search"></i>
+            "{{ terminoBusqueda }}"
+          </span>
+        </div>
+      </div>
+
+      <!-- Spinner de carga -->
+      <div *ngIf="loadingData" class="loading-container">
+        <div class="loading-spinner">
+          <i class="fas fa-spinner fa-spin"></i>
+        </div>
+        <p>Cargando almacenes...</p>
+      </div>
+
+      <!-- Tabla de Almacenes -->
+      <div class="table-container" *ngIf="!loadingData && almacenesFiltrados.length > 0; else noDataTemplate">
+        <table class="almacen-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Código</th>
+              <th>Dirección</th>
+              <th>Estado</th>
+              <th>Fecha Registro</th>
+              <th>Productos</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let almacen of almacenesFiltrados" class="almacen-row">
+              <td class="id-cell">{{ almacen.id }}</td>
+              <td class="codigo-cell">
+                <span class="codigo">{{ almacen.codigo }}</span>
+              </td>
+              <td class="direccion-cell">{{ almacen.direccion }}</td>
+              <td class="estado-cell">
+                <span class="estado-badge" [ngClass]="'estado-' + almacen.estado.toLowerCase()">
+                  <i class="fas" [ngClass]="{
+                    'fa-boxes': almacen.estado.toLowerCase() === 'lleno',
+                    'fa-box-open': almacen.estado.toLowerCase() === 'vacio'
+                  }"></i>
+                  {{ almacen.estado | titlecase }}
+                </span>
+              </td>
+              <td class="fecha-cell">
+                <span class="date-text">{{ almacen.fechaCreacion | date:'dd/MM/yyyy' }}</span>
+              </td>
+              <td> <span class="productos-count">{{ almacen.productos }}</span> </td>
+              <td class="actions-cell">
+                <button
+                  class="action-btn cambiar-estado-btn"
+                  (click)="cambiarEstado(almacen)"
+                  title="Cambiar estado">
+                  <i class="fas fa-exchange-alt"></i>
+                </button>
+
+                <button
+                  class="action-btn actualizar-btn"
+                  (click)="actualizarAlmacen(almacen)"
+                  title="Actualizar almacén">
+                  <i class="fas fa-edit"></i>
+                </button>
+
+                <button
+                  class="action-btn detalle-btn"
+                  (click)="verDetalle(almacen)"
+                  title="Ver detalle">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Template cuando no hay datos -->
+      <ng-template #noDataTemplate>
+        <div class="no-data-container" *ngIf="!loadingData">
+          <!-- Sin resultados de búsqueda -->
+          <div *ngIf="tieneFiltroActivo" class="no-results">
+            <div class="no-data-icon">
+              <i class="fas fa-search-minus"></i>
+            </div>
+            <h3>No se encontraron almacenes</h3>
+            <p>No hay almacenes que coincidan con "<strong>{{ terminoBusqueda }}</strong>"</p>
+            <div class="search-suggestions">
+              <p class="suggestion-text">Intenta buscar por:</p>
+              <ul class="suggestion-list">
+                <li><i class="fas fa-warehouse"></i> Código del almacén</li>
+                <li><i class="fas fa-map-marker-alt"></i> Dirección o ubicación</li>
+                <li><i class="fas fa-hashtag"></i> ID del almacén</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Sin almacenes en el sistema -->
+          <div *ngIf="!tieneFiltroActivo" class="no-users">
+            <div class="no-data-icon">
+              <i class="fas fa-warehouse"></i>
+            </div>
+            <h3>No hay almacenes registrados</h3>
+            <p>Aún no se han registrado almacenes en el sistema</p>
+          </div>
+        </div>
+      </ng-template>
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal para agregar almacén -->
+<div class="modal-overlay" *ngIf="modalAlmacen.visible" (click)="cerrarModalAlmacen()">
+  <div class="modal-dialog" (click)="$event.stopPropagation()">
+    <!-- Header del Modal -->
+    <div class="modal-header">
+      <h4>
+        <i class="fas fa-warehouse"></i>
+        Agregar Nuevo Almacén
+      </h4>
+      <button class="modal-close" (click)="cerrarModalAlmacen()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Body del Modal -->
+    <div class="modal-body">
+      <form [formGroup]="almacenForm" (ngSubmit)="guardarAlmacen()">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="direccion">Dirección del Almacén *</label>
+            <input
+              type="text"
+              id="direccion"
+              formControlName="direccion"
+              class="form-control"
+              [class.is-invalid]="almacenForm.get('direccion')?.invalid && almacenForm.get('direccion')?.touched"
+              placeholder="Ej: Av. Principal 123, Lima"
+              maxlength="100">
+            <div class="invalid-feedback" *ngIf="almacenForm.get('direccion')?.invalid && almacenForm.get('direccion')?.touched">
+              <span *ngIf="almacenForm.get('direccion')?.errors?.['required']">La dirección es obligatoria</span>
+              <span *ngIf="almacenForm.get('direccion')?.errors?.['minlength']">La dirección debe tener al menos 5 caracteres</span>
+              <span *ngIf="almacenForm.get('direccion')?.errors?.['maxlength']">La dirección debe tener máximo 100 caracteres</span>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Footer del Modal -->
+    <div class="modal-footer">
+      <button
+        type="button"
+        class="btn-cancel"
+        (click)="cerrarModalAlmacen()"
+        [disabled]="modalAlmacen.loading">
+        <i class="fas fa-times"></i>
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="btn-confirm"
+        (click)="guardarAlmacen()"
+        [disabled]="almacenForm.invalid || modalAlmacen.loading">
+        <span *ngIf="modalAlmacen.loading">
+          <i class="fas fa-spinner fa-spin"></i>
+          Guardando...
+        </span>
+        <span *ngIf="!modalAlmacen.loading">
+          <i class="fas fa-save"></i>
+          Guardar Almacén
+        </span>
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Modal para Actualizar Almacén -->
+<div class="modal-overlay" *ngIf="modalActualizar.visible" (click)="cerrarModalActualizar()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+    <!-- Header del Modal -->
+    <div class="modal-header">
+      <h2 class="modal-title">
+        <i class="fas fa-edit"></i>
+        Actualizar Almacén
+      </h2>
+      <button class="modal-close-btn" (click)="cerrarModalActualizar()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Body del Modal -->
+    <div class="modal-body">
+      <form [formGroup]="actualizarForm" class="modal-form">
+        <div class="form-group">
+          <label for="actualizarDireccion">Dirección:</label>
+          <textarea
+            id="actualizarDireccion"
+            formControlName="direccion"
+            class="form-control textarea-direccion"
+            placeholder="Ingrese la dirección del almacén"
+            rows="3"
+            maxlength="100"></textarea>
+          <div class="error-message" *ngIf="actualizarForm.get('direccion')?.invalid && actualizarForm.get('direccion')?.touched">
+            <span *ngIf="actualizarForm.get('direccion')?.errors?.['required']">La dirección es obligatoria</span>
+            <span *ngIf="actualizarForm.get('direccion')?.errors?.['minlength']">La dirección debe tener al menos 5 caracteres</span>
+            <span *ngIf="actualizarForm.get('direccion')?.errors?.['maxlength']">La dirección debe tener máximo 100 caracteres</span>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Footer del Modal -->
+    <div class="modal-footer">
+      <button
+        type="button"
+        class="btn-cancel"
+        (click)="cerrarModalActualizar()"
+        [disabled]="modalActualizar.loading">
+        <i class="fas fa-times"></i>
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="btn-confirm"
+        (click)="confirmarActualizacion()"
+        [disabled]="actualizarForm.invalid || modalActualizar.loading">
+        <span *ngIf="modalActualizar.loading">
+          <i class="fas fa-spinner fa-spin"></i>
+          Actualizando...
+        </span>
+        <span *ngIf="!modalActualizar.loading">
+          <i class="fas fa-save"></i>
+          Actualizar Almacén
+        </span>
+      </button>
+    </div>
+  </div>
+</div>

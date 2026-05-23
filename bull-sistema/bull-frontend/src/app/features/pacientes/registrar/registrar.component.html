@@ -1,0 +1,151 @@
+<div class="registrar-paciente-container">
+  <!-- Header -->
+  <div class="registrar-header">
+    <div class="header-content">
+      <div class="header-icon">
+        <i class="fas fa-paw"></i>
+      </div>
+      <div class="header-info">
+        <h1>Registrar Nueva Mascota</h1>
+        <p>Completa la información de la nueva mascota de la clínica</p>
+        <div *ngIf="nombreCliente" class="client-badge">
+          <i class="fas fa-user"></i> Cliente: {{ nombreCliente }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulario -->
+  <div class="form-content">
+    <form [formGroup]="pacienteForm" (ngSubmit)="registrarPaciente()" class="paciente-form">
+
+      <!-- Información General -->
+      <div class="form-section">
+        <h3><i class="fas fa-id-card"></i> Información General</h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="nombre">Nombre de la Mascota *</label>
+            <input type="text"
+                   id="nombre"
+                   formControlName="nombre"
+                   class="form-control"
+                   [class.is-invalid]="hasError('nombre')"
+                   placeholder="Ingrese el nombre de la mascota">
+            <div class="invalid-feedback" *ngIf="hasError('nombre')">
+              {{ getErrorMessage('nombre') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="fechaNacimiento">Fecha de Nacimiento *</label>
+            <input type="date"
+                   id="fechaNacimiento"
+                   formControlName="fechaNacimiento"
+                   class="form-control"
+                   [class.is-invalid]="hasError('fechaNacimiento')">
+            <div class="invalid-feedback" *ngIf="hasError('fechaNacimiento')">
+              {{ getErrorMessage('fechaNacimiento') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="sexo">Sexo *</label>
+            <select id="sexo"
+                    formControlName="sexo"
+                    class="form-control"
+                    [class.is-invalid]="hasError('sexo')">
+              <option value="">Seleccione el sexo...</option>
+              <option *ngFor="let option of sexoOptions" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('sexo')">
+              {{ getErrorMessage('sexo') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="clienteId">ID del Cliente *</label>
+            <input type="number"
+                   id="clienteId"
+                   formControlName="clienteId"
+                   class="form-control"
+                   [class.is-invalid]="hasError('clienteId')"
+                   [class.cliente-preseleccionado]="!!PacienteId"
+                   placeholder="Ingrese el ID del cliente"
+                   [readonly]="!!PacienteId">
+            <div class="invalid-feedback" *ngIf="hasError('clienteId')">
+              {{ getErrorMessage('clienteId') }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Información del Animal -->
+      <div class="form-section">
+        <h3><i class="fas fa-dog"></i> Información del Animal</h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="tipoAnimal">Tipo de Animal *</label>
+            <select id="tipoAnimal"
+                    formControlName="tipoAnimal"
+                    class="form-control"
+                    [class.is-invalid]="hasError('tipoAnimal')"
+                    [disabled]="loading">
+              <option value="">Seleccione el tipo de animal...</option>
+              <option *ngFor="let tipo of tiposAnimales" [value]="tipo.id">
+                {{ tipo.nombre }}
+              </option>
+            </select>
+            <div class="loading-text" *ngIf="loading">
+              <i class="fas fa-spinner fa-spin"></i> Cargando tipos de animales...
+            </div>
+            <div class="invalid-feedback" *ngIf="hasError('tipoAnimal')">
+              {{ getErrorMessage('tipoAnimal') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="razaId">Raza *</label>
+            <select id="razaId"
+                    formControlName="razaId"
+                    class="form-control"
+                    [class.is-invalid]="hasError('razaId')"
+                    [disabled]="!pacienteForm.get('tipoAnimal')?.value || loadingRazas">
+              <option value="">
+                {{ !pacienteForm.get('tipoAnimal')?.value ? 'Primero seleccione un tipo de animal' : 'Seleccione la raza...' }}
+              </option>
+              <option *ngFor="let raza of razas" [value]="raza.id">
+                {{ raza.nombre }}
+              </option>
+            </select>
+            <div class="loading-text" *ngIf="loadingRazas">
+              <i class="fas fa-spinner fa-spin"></i> Cargando razas...
+            </div>
+            <div class="invalid-feedback" *ngIf="hasError('razaId')">
+              {{ getErrorMessage('razaId') }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones -->
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="cancelar()">
+          <i class="fas fa-times"></i> Cancelar
+        </button>
+        <button type="submit"
+                class="btn btn-primary"
+                [disabled]="!isFormValid() || loading || loadingRazas">
+          <i class="fas fa-save"></i>
+          <span *ngIf="!loading && !loadingRazas">Registrar Mascota</span>
+          <span *ngIf="loading || loadingRazas">Cargando...</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

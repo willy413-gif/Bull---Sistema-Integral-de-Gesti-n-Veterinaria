@@ -1,0 +1,879 @@
+<!-- Contenedor principal -->
+<div class="detalles-container">
+
+  <!-- Header con información de la orden -->
+  <div class="detalles-header">
+    <div class="header-content">
+      <div class="header-icon-title">
+        <div class="header-icon">
+          <i class="fas fa-list-alt"></i>
+        </div>
+        <div class="header-info">
+          <h1>Detalles de Orden de Compra</h1>
+          <p *ngIf="ordenCompra">
+            Orden: <strong>{{ ordenCompra.codigo }}</strong> |
+            ID: <strong>{{ ordenCompra.id }}</strong> |
+            Estado: <strong>{{ ordenCompra.estado | titlecase }}</strong>
+          </p>
+          <p *ngIf="!ordenCompra">
+            Orden ID: <strong>#{{ ordenId }}</strong>
+          </p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-secondary" (click)="recargarDatos()" [disabled]="loading">
+          <span *ngIf="loading" class="spinner-small"></span>
+          <i *ngIf="!loading" class="fas fa-sync-alt"></i>
+          {{ loading ? 'Cargando...' : 'Actualizar' }}
+        </button>
+        <button class="btn-special" (click)="imprimirMisDetalles()" [disabled]="loadingMisTareas">
+          <i class="fas fa-eye"></i>
+          Imprimir Mis Detalles
+        </button>
+        <button class="btn-primary" (click)="volverAtras()">
+          <i class="fas fa-arrow-left"></i>
+          Volver a Órdenes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Información adicional de la orden -->
+  <div class="orden-info-card" *ngIf="ordenCompra">
+    <div class="info-grid">
+      <div class="info-item">
+        <i class="fas fa-calendar-alt"></i>
+        <div>
+          <label>Fecha Creación</label>
+          <span>{{ ordenCompra.fechaCreacion | date:'dd/MM/yyyy' }}</span>
+        </div>
+      </div>
+      <div class="info-item">
+        <i class="fas fa-clock"></i>
+        <div>
+          <label>Fecha Límite</label>
+          <span>{{ ordenCompra.fechaLimite | date:'dd/MM/yyyy' }}</span>
+        </div>
+      </div>
+      <div class="info-item">
+        <i class="fas fa-boxes"></i>
+        <div>
+          <label>Productos</label>
+          <span>{{ ordenCompra.productos }}</span>
+        </div>
+      </div>
+      <div class="info-item">
+        <i class="fas fa-tools"></i>
+        <div>
+          <label>Servicios</label>
+          <span>{{ ordenCompra.servicios }}</span>
+        </div>
+      </div>
+      <div class="info-item">
+        <i class="fas fa-dollar-sign"></i>
+        <div>
+          <label>Presupuesto</label>
+          <span>{{ ordenCompra.presupuesto | currency:'USD':'symbol':'1.2-2' }}</span>
+        </div>
+      </div>
+      <div class="info-item">
+        <i class="fas fa-money-bill-wave"></i>
+        <div>
+          <label>Costo Total</label>
+          <span>{{ ordenCompra.costoTotal | currency:'USD':'symbol':'1.2-2' }}</span>
+        </div>
+      </div>
+      <div class="info-item">
+        <i class="fas fa-wallet"></i>
+        <div>
+          <label>Presupuesto Disponible</label>
+          <span [class]="presupuesto >= 0 ? 'presupuesto-positivo' : 'presupuesto-negativo'">
+            {{ presupuesto | currency:'USD':'symbol':'1.2-2' }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra de progreso de la orden (Solo Admin) -->
+  <div class="progress-section" *ngIf="ordenCompra && esAdmin">
+    <div class="progress-header">
+      <h3><i class="fas fa-chart-line"></i> Progreso de la Orden</h3>
+      <div class="progress-stats">
+        <span class="progress-percentage">{{ calcularPorcentajeProgreso() }}%</span>
+        <span class="progress-status">{{ obtenerEstadoProgreso() }}</span>
+      </div>
+    </div>
+
+    <div class="progress-container">
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="calcularPorcentajeProgreso()"></div>
+      </div>
+      <div class="progress-indicators">
+        <div class="progress-step"
+             [class.completed]="detallesDisponibles.length < detallesCompra.length"
+             [class.active]="detallesDisponibles.length > 0">
+          <i class="fas fa-clipboard-list"></i>
+          <span>Detalles Creados</span>
+          <small>{{ detallesCompra.length }} total</small>
+        </div>
+        <div class="progress-step"
+             [class.completed]="misTareas.length > 0 || (detallesCompra.length - detallesDisponibles.length - detallesCompletados.length - detallesCancelados.length) > 0"
+             [class.active]="(detallesCompra.length - detallesDisponibles.length) > 0">
+          <i class="fas fa-user-check"></i>
+          <span>Asignados</span>
+          <small>{{ detallesCompra.length - detallesDisponibles.length - detallesCompletados.length - detallesCancelados.length }} items</small>
+        </div>
+        <div class="progress-step"
+             [class.completed]="detallesCompletados.length === detallesCompra.length && detallesCompra.length > 0"
+             [class.active]="detallesCompletados.length > 0">
+          <i class="fas fa-check-circle"></i>
+          <span>Completados</span>
+          <small>{{ detallesCompletados.length }} items</small>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Acciones de gestión de orden (Solo Admin) -->
+    <div class="orden-management-section" *ngIf="ordenCompra && ordenCompra.estado.toLowerCase() === 'pendiente' && esAdmin">
+      <div class="management-header">
+        <h4><i class="fas fa-cogs"></i> Gestión de la Orden</h4>
+        <p>Una vez revisados todos los detalles, puede completar o cancelar la orden</p>
+      </div>
+      <div class="management-actions">
+        <button class="btn-success-large" (click)="completarOrden()" [disabled]="loading">
+          <i class="fas fa-check-circle"></i>
+          <div class="button-content">
+            <span class="button-title">Completar Orden</span>
+            <span class="button-subtitle">Marcar como finalizada</span>
+          </div>
+        </button>
+        <button class="btn-danger-large" (click)="cancelarOrden()" [disabled]="loading">
+          <i class="fas fa-ban"></i>
+          <div class="button-content">
+            <span class="button-title">Cancelar Orden</span>
+            <span class="button-subtitle">Anular toda la orden</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido principal -->
+  <div class="detalles-content">
+
+    <!-- Barra de búsqueda -->
+    <div class="search-section">
+      <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input type="text"
+               placeholder="Buscar detalles por ID, tipo, nombre o unidad..."
+               [(ngModel)]="terminoBusqueda">
+        <button *ngIf="terminoBusqueda"
+                class="clear-search-btn"
+                (click)="limpiarBusqueda()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación por tabs -->
+    <div class="tabs-container">
+      <div class="tabs-nav">
+        <button class="tab-btn"
+                [class.active]="tabActivo === 'disponibles'"
+                (click)="cambiarTab('disponibles')">
+          <i class="fas fa-clipboard-list"></i>
+          Disponibles
+          <span class="tab-count">{{ detallesDisponibles.length }}</span>
+        </button>
+        <button class="tab-btn"
+                [class.active]="tabActivo === 'mis-tareas'"
+                (click)="cambiarTab('mis-tareas')">
+          <i class="fas fa-user-check"></i>
+          Mis Tareas
+          <span class="tab-count">{{ misTareas.length }}</span>
+        </button>
+        <button class="tab-btn"
+                [class.active]="tabActivo === 'completados'"
+                (click)="cambiarTab('completados')">
+          <i class="fas fa-check-circle"></i>
+          Completados
+          <span class="tab-count">{{ detallesCompletados.length }}</span>
+        </button>
+        <button class="tab-btn admin-tab"
+                [class.active]="tabActivo === 'admin'"
+                (click)="cambiarTab('admin')"
+                *ngIf="esAdmin">
+          <i class="fas fa-cogs"></i>
+          Administrar Todos
+          <span class="tab-count">{{ detallesCompra.length }}</span>
+        </button>
+      </div>
+
+      <!-- Contenido de los tabs -->
+      <div class="tab-content">
+
+        <!-- Spinner de carga -->
+        <div *ngIf="loading" class="loading-container">
+          <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+          </div>
+          <p>Cargando detalles...</p>
+        </div>
+
+        <!-- Tab: Disponibles -->
+        <div *ngIf="!loading && tabActivo === 'disponibles'" class="detalles-grid">
+          <div *ngFor="let detalle of detallesDisponibles" class="detalle-card disponible">
+            <div class="card-header">
+              <div class="card-id">
+                <span class="badge badge-disponible">Disponible</span>
+              </div>
+              <div class="card-actions">
+                <button class="action-btn assign-btn"
+                        (click)="asignarmeDetalle(detalle)"
+                        title="Asignarme esta tarea">
+                  <i class="fas fa-user-plus"></i>
+                </button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="detalle-info">
+                <h4>
+                  <i [class]="getTipoIcon(detalle.item_tipo)"></i>
+                  {{ detalle.nombre_item }}
+                </h4>
+                <div class="item-meta">
+                  <span class="item-type">{{ detalle.item_tipo | titlecase }}</span>
+                  <span class="item-id">ID: {{ detalle.item_id }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">Cantidad:</span>
+                  <span class="value">{{ detalle.cantidad }} {{ detalle.unidad }}</span>
+                </div>
+                <div class="info-row" *ngIf="detalle.costo_unidad > 0">
+                  <span class="label">Costo Unitario:</span>
+                  <span class="value">{{ detalle.costo_unidad | currency:'USD':'symbol':'1.2-2' }}</span>
+                </div>
+                <div class="info-row" *ngIf="detalle.costo_total > 0">
+                  <span class="label">Costo Total:</span>
+                  <span class="value total">{{ detalle.costo_total | currency:'USD':'symbol':'1.2-2' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- No hay detalles disponibles -->
+          <div *ngIf="detallesDisponibles.length === 0" class="empty-state">
+            <i class="fas fa-clipboard-check"></i>
+            <h3>No hay detalles disponibles</h3>
+            <p>Todos los detalles han sido asignados o no hay detalles que coincidan con tu búsqueda.</p>
+          </div>
+        </div>
+
+        <!-- Tab: Mis Tareas -->
+        <div *ngIf="tabActivo === 'mis-tareas'">
+          <!-- Spinner de carga para mis tareas -->
+          <div *ngIf="loadingMisTareas" class="loading-container">
+            <div class="loading-spinner">
+              <i class="fas fa-spinner fa-spin"></i>
+            </div>
+            <p>Cargando mis tareas...</p>
+          </div>
+
+          <div *ngIf="!loadingMisTareas" class="detalles-grid">
+            <div *ngFor="let detalle of misTareas" class="detalle-card asignada">
+              <div class="card-header">
+              <div class="card-id">
+                <span class="badge badge-asignada">Asignada</span>
+              </div>
+              <div class="card-actions">
+                <button class="action-btn process-btn"
+                        (click)="abrirModalProcesar(detalle)"
+                        title="Procesar detalle">
+                  <i class="fas fa-cog"></i>
+                </button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="detalle-info">
+                <h4>
+                  <i [class]="getTipoIcon(detalle.item_tipo)"></i>
+                  {{ detalle.nombre_item }}
+                </h4>
+                <div class="item-meta">
+                  <span class="item-type">{{ detalle.item_tipo | titlecase }}</span>
+                  <span class="item-id">ID: {{ detalle.item_id }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">Cantidad:</span>
+                  <span class="value">{{ detalle.cantidad }} {{ detalle.unidad }}</span>
+                </div>
+                <div class="info-row" *ngIf="detalle.costo_unidad > 0">
+                  <span class="label">Costo Unitario:</span>
+                  <span class="value">{{ detalle.costo_unidad | currency:'USD':'symbol':'1.2-2' }}</span>
+                </div>
+                <div class="info-row" *ngIf="detalle.costo_total > 0">
+                  <span class="label">Costo Total:</span>
+                  <span class="value total">{{ detalle.costo_total | currency:'USD':'symbol':'1.2-2' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+            <!-- No hay tareas asignadas -->
+            <div *ngIf="misTareas.length === 0" class="empty-state">
+              <i class="fas fa-user-clock"></i>
+              <h3>No tienes tareas asignadas</h3>
+              <p>No tienes detalles asignados actualmente o no hay detalles que coincidan con tu búsqueda.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Completados -->
+        <div *ngIf="!loading && tabActivo === 'completados'" class="detalles-grid">
+          <div *ngFor="let detalle of detallesCompletados" class="detalle-card completada">
+            <div class="card-header">
+              <div class="card-id">
+                <span class="badge badge-completada">Completada</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="detalle-info">
+                <h4>
+                  <i [class]="getTipoIcon(detalle.item_tipo)"></i>
+                  {{ detalle.nombre_item }}
+                </h4>
+                <div class="item-meta">
+                  <span class="item-type">{{ detalle.item_tipo | titlecase }}</span>
+                  <span class="item-id">ID: {{ detalle.item_id }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">Cantidad:</span>
+                  <span class="value">{{ detalle.cantidad }} {{ detalle.unidad }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">Costo Unitario:</span>
+                  <span class="value">{{ detalle.costo_unidad | currency:'USD':'symbol':'1.2-2' }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">Costo Total:</span>
+                  <span class="value total">{{ detalle.costo_total | currency:'USD':'symbol':'1.2-2' }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">Proveedor:</span>
+                  <span class="value">ID: {{ detalle.proveedor }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- No hay detalles completados -->
+          <div *ngIf="detallesCompletados.length === 0" class="empty-state">
+            <i class="fas fa-check-double"></i>
+            <h3>No hay detalles completados</h3>
+            <p>Aún no se han completado detalles para esta orden o no hay detalles que coincidan con tu búsqueda.</p>
+          </div>
+        </div>
+
+        <!-- Tab: Administrar Todos (Solo Admin) -->
+        <div *ngIf="!loading && tabActivo === 'admin' && esAdmin" class="admin-section">
+
+          <!-- Filtros de administración -->
+          <div class="admin-filters">
+            <div class="filter-section">
+              <h4><i class="fas fa-filter"></i> Filtros de Administración</h4>
+              <div class="admin-filter-controls">
+                <div class="filter-group">
+                  <label for="estadoFiltroAdmin">Filtrar por Estado:</label>
+                  <select id="estadoFiltroAdmin"
+                          [(ngModel)]="estadoFiltroAdmin"
+                          (change)="cambiarFiltroAdmin()"
+                          class="admin-select">
+                    <option *ngFor="let estado of estadosDisponiblesAdmin"
+                            [value]="estado.value">
+                      {{ estado.label }}
+                    </option>
+                  </select>
+                </div>
+                <div class="filter-info">
+                  <span class="results-info">
+                    <i class="fas fa-info-circle"></i>
+                    Mostrando {{ todosLosDetalles.length }} de {{ detallesCompra.length }} detalles
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabla de administración -->
+          <div class="admin-table-container">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th> ID</th>
+                  <th> Tipo</th>
+                  <th> Nombre del Item</th>
+                  <th> Cantidad</th>
+                  <th> Costo Unit.</th>
+                  <th> Costo Total</th>
+                  <th> Encargado</th>
+                  <th> Proveedor</th>
+                  <th> Estado</th>
+                  <th> Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let detalle of todosLosDetalles"
+                    class="table-row"
+                    [ngClass]="'row-' + detalle.estado.toLowerCase().replace('_', '-')">
+                  <td class="table-id">
+                    <div class="id-container">
+                      <span class="id-number">{{ detalle.id }}</span>
+                    </div>
+                  </td>
+                  <td class="table-type">
+                    <div class="type-container">
+                      <span>{{ detalle.item_tipo | titlecase }}</span>
+                    </div>
+                  </td>
+                  <td class="table-name">
+                    <h4 class="item-name">
+                      {{ detalle.nombre_item }}
+                    </h4>
+                    <small class="item-id">id: {{ detalle.item_id }}</small>
+                  </td>
+                  <td class="table-quantity">
+                    <span class="quantity-value">{{ detalle.cantidad }}</span>
+                    <small class="quantity-unit">{{ detalle.unidad }}</small>
+                  </td>
+                  <td class="table-unit-cost">
+                    <span class="cost-value">
+                      {{ (detalle.costo_unidad || 0) | currency:'s/. ':'symbol':'1.2-2' }}
+                    </span>
+                  </td>
+                  <td class="table-total-cost">
+                    <span class="cost-value">
+                      {{ (detalle.costo_total || 0) | currency:'s/. ':'symbol':'1.2-2' }}
+                    </span>
+                  </td>
+                  <td class="table-assigned">
+                    <div *ngIf="tieneEncargado(detalle.encargado); else noAssigned" class="assigned-info">
+                      <span>{{ detalle.encargado | titlecase }}</span>
+                    </div>
+                    <ng-template #noAssigned>
+                      <div class="no-assigned">
+                        <span>Sin asignar</span>
+                      </div>
+                    </ng-template>
+                  </td>
+                  <td class="table-provider">
+                    <div *ngIf="tieneProveedor(detalle.proveedor); else noProvider" class="provider-info">
+                      <span>{{ detalle.proveedor }}</span>
+                    </div>
+                    <ng-template #noProvider>
+                      <div class="no-provider">
+                        <span>Sin proveedor</span>
+                      </div>
+                    </ng-template>
+                  </td>
+                  <td class="table-status">
+                    <span class="status-badge" [ngClass]="getEstadoBadgeClass(detalle.estado)">
+                      <i class="fas fa-circle status-indicator"></i>
+                      {{ detalle.estado | titlecase }}
+                    </span>
+                  </td>
+                  <td class="table-actions">
+                    <div class="action-buttons" *ngIf="detalle.estado !== EstadoDetalleCompra.CANCELADA; else canceledActions">
+                      <button class="action-btn edit-btn"
+                              title="Actualizar unidad y cantidad"
+                              (click)="abrirModalActualizar(detalle)"
+                              *ngIf="detalle.estado !== EstadoDetalleCompra.COMPLETADA">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button class="action-btn assign-btn"
+                              [title]="detalle.estado === EstadoDetalleCompra.NO_ASIGNADA ? 'Asignar empleado' : 'Gestionar asignación (Reasignar/Desasignar)'"
+                              (click)="gestionarAsignacion(detalle)"
+                              *ngIf="detalle.estado !== EstadoDetalleCompra.COMPLETADA">
+                        <i class="fas fa-user-plus"></i>
+                      </button>
+                      <button class="action-btn delete-btn"
+                              title="Eliminar detalle"
+                              (click)="eliminarDetalle(detalle)"
+                              *ngIf="detalle.estado === EstadoDetalleCompra.NO_ASIGNADA">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                      <button class="action-btn cancel-btn"
+                              title="Cancelar detalle completado (Solo Admin)"
+                              (click)="cancelarDetalleProcesado(detalle)"
+                              *ngIf="detalle.estado === EstadoDetalleCompra.COMPLETADA && esAdmin">
+                        <i class="fas fa-times-circle"></i>
+                      </button>
+                    </div>
+                    <ng-template #canceledActions>
+                      <div class="no-actions">
+                        <span class="no-actions-text">
+                          <i class="fas fa-ban"></i>
+                          Sin acciones disponibles
+                        </span>
+                      </div>
+                    </ng-template>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- No hay detalles con el filtro actual -->
+            <div *ngIf="todosLosDetalles.length === 0" class="empty-state table-empty">
+              <i class="fas fa-search-minus"></i>
+              <h3>No se encontraron detalles</h3>
+              <p>No hay detalles que coincidan con los filtros seleccionados.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal para procesar detalle -->
+<div class="modal-overlay" *ngIf="showProcesarModal" (click)="cerrarModalProcesar()">
+  <div class="modal-dialog" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h4>Procesar Detalle de Compra</h4>
+      <button class="modal-close-btn" (click)="cerrarModalProcesar()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Información del detalle -->
+      <div class="detalle-info-modal" *ngIf="detalleSeleccionado">
+        <div class="info-header">
+          <h5>
+            <i [class]="getTipoIcon(detalleSeleccionado.item_tipo)"></i>
+            {{ detalleSeleccionado.nombre_item }}
+          </h5>
+          <span class="badge badge-asignada">{{ detalleSeleccionado.estado | titlecase }}</span>
+        </div>
+        <div class="item-meta-modal">
+          <span class="item-type">{{ detalleSeleccionado.item_tipo | titlecase }}</span>
+          <span class="item-id">ID: {{ detalleSeleccionado.item_id }}</span>
+        </div>
+        <div class="info-details">
+          <span><strong>Cantidad:</strong> {{ detalleSeleccionado.cantidad }} {{ detalleSeleccionado.unidad }}</span>
+        </div>
+      </div>
+
+      <!-- Formulario de procesamiento -->
+      <form [formGroup]="procesarForm" class="procesar-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="proveedorId">Proveedor *</label>
+            <div class="custom-select-container">
+              <div class="search-input-container">
+                <input type="text"
+                       class="form-control search-input"
+                       [(ngModel)]="busquedaProveedor"
+                       [ngModelOptions]="{standalone: true}"
+                       (input)="filtrarProveedores()"
+                       (keyup)="filtrarProveedores()"
+                       (focus)="onProveedorInputFocus()"
+                       (blur)="onProveedorInputBlur()"
+                       placeholder="Buscar proveedor por nombre o especialidad..."
+                       [class.is-invalid]="isFieldInvalid('proveedorId')"
+                       autocomplete="off">
+                <button type="button"
+                        class="clear-selection-btn"
+                        *ngIf="proveedorSeleccionado"
+                        (click)="limpiarSeleccionProveedor()">
+                  <i class="fas fa-times"></i>
+                </button>
+                <div class="search-icon">
+                  <i class="fas fa-search" *ngIf="!showProveedorDropdown"></i>
+                  <i class="fas fa-chevron-down" *ngIf="showProveedorDropdown"></i>
+                </div>
+              </div>
+
+              <!-- Proveedor seleccionado -->
+              <div class="selected-provider" *ngIf="proveedorSeleccionado && !showProveedorDropdown">
+                <div class="provider-card">
+                  <div class="provider-info">
+                    <i class="fas fa-building provider-icon"></i>
+                    <div class="provider-details">
+                      <span class="provider-name">{{ proveedorSeleccionado.nombre }}</span>
+                      <small class="provider-specialty" *ngIf="proveedorSeleccionado.especialidad">
+                        {{ proveedorSeleccionado.especialidad }}
+                      </small>
+                    </div>
+                  </div>
+                  <span class="provider-status" [ngClass]="'status-' + proveedorSeleccionado.estado.toLowerCase()">
+                    {{ proveedorSeleccionado.estado }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Dropdown de opciones -->
+              <div class="custom-dropdown" *ngIf="showProveedorDropdown">
+                <div class="dropdown-header">
+                  <span class="results-count">
+                    {{ proveedoresFiltrados.length }} proveedor(es) encontrado(s)
+                  </span>
+                </div>
+                <div class="dropdown-options">
+                  <div class="dropdown-option"
+                       *ngFor="let proveedor of proveedoresFiltrados"
+                       (click)="seleccionarProveedor(proveedor)"
+                       [class.selected]="proveedorSeleccionado?.id === proveedor.id">
+                    <div class="option-content">
+                      <div class="option-header">
+                        <i class="fas fa-building option-icon"></i>
+                        <span class="option-name">{{ proveedor.nombre }}</span>
+                        <span class="option-status" [ngClass]="'status-' + proveedor.estado.toLowerCase()">
+                          {{ proveedor.estado }}
+                        </span>
+                      </div>
+                      <div class="option-details" *ngIf="proveedor.especialidad">
+                        <i class="fas fa-tools specialty-icon"></i>
+                        <span class="specialty-text">{{ proveedor.especialidad }}</span>
+                      </div>
+                      <div class="option-details" *ngIf="proveedor.telefono">
+                        <i class="fas fa-phone contact-icon"></i>
+                        <span class="contact-text">{{ proveedor.telefono }}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Sin resultados -->
+                  <div class="no-results" *ngIf="proveedoresFiltrados.length === 0">
+                    <i class="fas fa-search-minus"></i>
+                    <span>No se encontraron proveedores</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Input hidden para el form control -->
+              <input type="hidden" formControlName="proveedorId">
+            </div>
+            <div class="invalid-feedback" *ngIf="isFieldInvalid('proveedorId')">
+              {{ getFieldError('proveedorId') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-6">
+            <label for="costoUnidad">Costo por Unidad *</label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>
+              <input type="number"
+                     id="costoUnidad"
+                     formControlName="costo_unidad"
+                     class="form-control"
+                     [class.is-invalid]="isFieldInvalid('costo_unidad')"
+                     placeholder="0.00"
+                     step="0.01"
+                     min="0.01">
+            </div>
+            <div class="invalid-feedback" *ngIf="isFieldInvalid('costo_unidad')">
+              {{ getFieldError('costo_unidad') }}
+            </div>
+          </div>
+
+          <div class="form-group col-6">
+            <label for="costoTotal">Costo Total *</label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>
+              <input type="number"
+                     id="costoTotal"
+                     formControlName="costo_total"
+                     class="form-control"
+                     [class.is-invalid]="isFieldInvalid('costo_total')"
+                     placeholder="0.00"
+                     step="0.01"
+                     min="0.01"
+                     readonly>
+            </div>
+            <div class="invalid-feedback" *ngIf="isFieldInvalid('costo_total')">
+              {{ getFieldError('costo_total') }}
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancel"
+              (click)="cerrarModalProcesar()"
+              [disabled]="modalLoading">
+        Cancelar
+      </button>
+      <button class="btn-confirm"
+              (click)="procesarDetalle()"
+              [disabled]="modalLoading || procesarForm.invalid">
+        <span *ngIf="modalLoading" class="spinner-small"></span>
+        <i *ngIf="!modalLoading" class="fas fa-check"></i>
+        {{ modalLoading ? 'Procesando...' : 'Procesar Detalle' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para asignar empleado -->
+<div class="modal-overlay" *ngIf="showAsignacionModal" (click)="cerrarModalAsignacion()">
+  <div class="modal-dialog modal-sm" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h4>Asignar Empleado</h4>
+      <button class="modal-close-btn" (click)="cerrarModalAsignacion()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Información del detalle -->
+      <div class="detalle-info-modal" *ngIf="detalleParaAsignar">
+        <div class="info-header">
+          <h5>
+            <i [class]="getTipoIcon(detalleParaAsignar.item_tipo)"></i>
+            {{ detalleParaAsignar.nombre_item }}
+          </h5>
+          <span class="badge badge-disponible">{{ detalleParaAsignar.estado | titlecase }}</span>
+        </div>
+        <div class="item-meta-modal">
+          <span class="item-type">{{ detalleParaAsignar.item_tipo | titlecase }}</span>
+          <span class="item-id">ID: {{ detalleParaAsignar.item_id }}</span>
+        </div>
+        <div class="info-details">
+          <span><strong>Cantidad:</strong> {{ detalleParaAsignar.cantidad }} {{ detalleParaAsignar.unidad }}</span>
+        </div>
+      </div>
+
+      <!-- Select de empleados -->
+      <div class="empleados-section">
+        <label for="empleadoSelect">Seleccionar Empleado:</label>
+        <select id="empleadoSelect"
+                class="form-control empleado-select"
+                [(ngModel)]="empleadoSeleccionado"
+                [compareWith]="compararEmpleados">
+          <option [ngValue]="null">-- Seleccione un empleado --</option>
+          <option *ngFor="let empleado of empleados" [ngValue]="empleado">
+            {{ empleado.nombre }} {{ empleado.apellido }} - {{ empleado.cargo }}
+          </option>
+        </select>
+
+        <!-- Información del empleado seleccionado -->
+        <div *ngIf="empleadoSeleccionado" class="empleado-seleccionado">
+          <div class="empleado-card">
+            <div class="empleado-avatar">
+              <i class="fas fa-user"></i>
+            </div>
+            <div class="empleado-info">
+              <div class="empleado-nombre">{{ empleadoSeleccionado.nombre }} {{ empleadoSeleccionado.apellido }}</div>
+              <div class="empleado-detalles">
+                <span class="empleado-cargo">{{ empleadoSeleccionado.cargo }}</span>
+                <span class="empleado-dni">DNI: {{ empleadoSeleccionado.dni }}</span>
+              </div>
+            </div>
+            <div class="empleado-status" [ngClass]="'status-' + empleadoSeleccionado.estado.toLowerCase()">
+              {{ empleadoSeleccionado.estado }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancel"
+              (click)="cerrarModalAsignacion()"
+              [disabled]="asignacionLoading">
+        Cancelar
+      </button>
+      <button class="btn-confirm"
+              (click)="confirmarAsignacion()"
+              [disabled]="asignacionLoading || !empleadoSeleccionado">
+        <span *ngIf="asignacionLoading" class="spinner-small"></span>
+        <i *ngIf="!asignacionLoading" class="fas fa-user-check"></i>
+        {{ asignacionLoading ? 'Asignando...' : 'Asignar Empleado' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para actualizar detalle -->
+<div class="modal-overlay" *ngIf="showActualizarModal" (click)="cerrarModalActualizar()">
+  <div class="modal-dialog modal-update" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-edit"></i>
+          Actualizar Detalle de Compra
+        </h5>
+        <button type="button" class="btn-close" (click)="cerrarModalActualizar()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="detalle-info-card" *ngIf="detalleParaActualizar">
+          <h6>Información del Item</h6>
+          <p><strong>Item:</strong> {{ detalleParaActualizar.nombre_item }}</p>
+          <p><strong>Tipo:</strong> {{ detalleParaActualizar.item_tipo }}</p>
+          <p><strong>ID:</strong> {{ detalleParaActualizar.item_id }}</p>
+        </div>
+
+        <form [formGroup]="actualizarForm" class="update-form">
+          <div class="form-group">
+            <label for="unidad">Tipo de Unidad *</label>
+            <select id="unidad"
+                    class="form-control"
+                    formControlName="unidad"
+                    [class.is-invalid]="actualizarForm.get('unidad')?.invalid && actualizarForm.get('unidad')?.touched">
+              <option value="">Seleccionar tipo de unidad</option>
+              <option *ngFor="let tipo of obtenerTiposUnidad()" [value]="tipo.value">
+                {{ tipo.label }}
+              </option>
+            </select>
+            <div class="invalid-feedback"
+                 *ngIf="actualizarForm.get('unidad')?.invalid && actualizarForm.get('unidad')?.touched">
+              El tipo de unidad es requerido
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="cantidad">Cantidad *</label>
+            <input type="number"
+                   id="cantidad"
+                   class="form-control"
+                   formControlName="cantidad"
+                   min="1"
+                   step="1"
+                   placeholder="Ingrese la cantidad"
+                   [class.is-invalid]="actualizarForm.get('cantidad')?.invalid && actualizarForm.get('cantidad')?.touched">
+            <div class="invalid-feedback"
+                 *ngIf="actualizarForm.get('cantidad')?.invalid && actualizarForm.get('cantidad')?.touched">
+              <span *ngIf="actualizarForm.get('cantidad')?.errors?.['required']">La cantidad es requerida</span>
+              <span *ngIf="actualizarForm.get('cantidad')?.errors?.['min']">La cantidad debe ser mayor a 0</span>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-cancel"
+                (click)="cerrarModalActualizar()"
+                [disabled]="actualizarLoading">
+          Cancelar
+        </button>
+        <button class="btn-confirm"
+                (click)="confirmarActualizacion()"
+                [disabled]="actualizarLoading || actualizarForm.invalid">
+          <span *ngIf="actualizarLoading" class="spinner-small"></span>
+          <i *ngIf="!actualizarLoading" class="fas fa-save"></i>
+          {{ actualizarLoading ? 'Actualizando...' : 'Actualizar Detalle' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

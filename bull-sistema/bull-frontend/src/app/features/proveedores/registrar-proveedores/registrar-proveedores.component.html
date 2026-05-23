@@ -1,0 +1,224 @@
+<div class="registrar-proveedor-container">
+  <!-- Header -->
+  <div class="registrar-header">
+    <div class="header-content">
+      <div class="header-icon">
+        <i class="fas fa-truck"></i>
+      </div>
+      <div class="header-info">
+        <h1>Registrar Nuevo Proveedor</h1>
+        <p>Completa la información del nuevo proveedor de la clínica</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulario -->
+  <div class="form-content">
+    <form [formGroup]="proveedorForm" (ngSubmit)="registrarProveedor()" class="proveedor-form">
+
+      <!-- Información General -->
+      <div class="form-section">
+        <h3><i class="fas fa-building"></i> Información General</h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="tipoProveedor">Tipo de Proveedor *</label>
+            <select id="tipoProveedor"
+                    formControlName="tipoProveedor"
+                    class="form-control"
+                    [class.is-invalid]="hasError('tipoProveedor')">
+              <option value="">Seleccione...</option>
+              <option *ngFor="let option of tipoProveedorOptions" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('tipoProveedor')">
+              {{ getErrorMessage('tipoProveedor') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="tipoDoc">Tipo de Documento *</label>
+            <select id="tipoDoc"
+                    formControlName="tipoDoc"
+                    class="form-control"
+                    [class.is-invalid]="hasError('tipoDoc')"
+                    [disabled]="true">
+              <option *ngFor="let option of tipoDocOptions" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('tipoDoc')">
+              {{ getErrorMessage('tipoDoc') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="docIdentidad">Documento de Identidad *</label>
+            <div class="input-group">
+              <input type="text"
+                     id="docIdentidad"
+                     formControlName="docIdentidad"
+                     class="form-control"
+                     [class.is-invalid]="hasError('docIdentidad')"
+                     [placeholder]="getPlaceholderDocumento()"
+                     maxlength="11">
+              <div class="input-group-append" *ngIf="consultandoDni || consultandoRuc">
+                <span class="input-group-text">
+                  <i class="fas fa-spinner fa-spin text-primary"></i>
+                </span>
+              </div>
+            </div>
+            <div class="invalid-feedback" *ngIf="hasError('docIdentidad')">
+              {{ getErrorMessage('docIdentidad') }}
+            </div>
+            <small class="form-text text-muted" *ngIf="proveedorForm.get('tipoDoc')?.value === 'DNI'">
+              DNI: 8 dígitos • Se consultará automáticamente
+            </small>
+            <small class="form-text text-muted" *ngIf="proveedorForm.get('tipoDoc')?.value === 'RUC'">
+              RUC: 11 dígitos • Se consultará automáticamente
+            </small>
+          </div>
+        </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="nombre">
+              Nombre o Razón Social *
+              <span class="badge badge-success ml-1" *ngIf="nombreAutoLlenado">
+                <i class="fas fa-check"></i> Auto-completado
+              </span>
+            </label>
+            <input type="text"
+                   id="nombre"
+                   formControlName="nombre"
+                   class="form-control"
+                   [class.is-invalid]="hasError('nombre')"
+                   [class.border-success]="nombreAutoLlenado"
+                   [placeholder]="getPlaceholderNombre()">
+            <div class="invalid-feedback" *ngIf="hasError('nombre')">
+              {{ getErrorMessage('nombre') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="telefono">Teléfono *</label>
+            <input type="tel"
+                   id="telefono"
+                   formControlName="telefono"
+                   class="form-control"
+                   [class.is-invalid]="hasError('telefono')"
+                   placeholder="987654321">
+            <div class="invalid-feedback" *ngIf="hasError('telefono')">
+              {{ getErrorMessage('telefono') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="correo">Correo Electrónico *</label>
+            <input type="email"
+                   id="correo"
+                   formControlName="correo"
+                   class="form-control"
+                   [class.is-invalid]="hasError('correo')"
+                   placeholder="ejemplo@correo.com">
+            <div class="invalid-feedback" *ngIf="hasError('correo')">
+              {{ getErrorMessage('correo') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="direccion">
+              Dirección *
+              <span class="badge badge-success ml-1" *ngIf="direccionAutoLlenada">
+                <i class="fas fa-check"></i> Auto-completada
+              </span>
+            </label>
+            <input type="text"
+                   id="direccion"
+                   formControlName="direccion"
+                   class="form-control"
+                   [class.is-invalid]="hasError('direccion')"
+                   [class.border-success]="direccionAutoLlenada"
+                   [placeholder]="getPlaceholderDireccion()">
+            <div class="invalid-feedback" *ngIf="hasError('direccion')">
+              {{ getErrorMessage('direccion') }}
+            </div>
+          </div>
+        </div>
+
+      <!-- Información Comercial -->
+      <div class="form-section">
+        <h3><i class="fas fa-handshake"></i> Información Comercial</h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="estado">Estado *</label>
+            <select id="estado"
+                    formControlName="estado"
+                    class="form-control"
+                    [class.is-invalid]="hasError('estado')">
+              <option value="">Seleccione...</option>
+              <option *ngFor="let option of estadoOptions" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('estado')">
+              {{ getErrorMessage('estado') }}
+            </div>
+          </div>
+
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="especialidad">Especialidad *</label>
+            <input type="text"
+                   id="especialidad"
+                   formControlName="especialidad"
+                   class="form-control"
+                   [class.is-invalid]="hasError('especialidad')"
+                   placeholder="Ingrese la especialidad del proveedor">
+            <div class="invalid-feedback" *ngIf="hasError('especialidad')">
+              {{ getErrorMessage('especialidad') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="description">Descripción *</label>
+            <textarea id="description"
+                      formControlName="description"
+                      class="form-control"
+                      [class.is-invalid]="hasError('description')"
+                      placeholder="Describa los productos o servicios que ofrece el proveedor"
+                      rows="4"></textarea>
+            <div class="invalid-feedback" *ngIf="hasError('description')">
+              {{ getErrorMessage('description') }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones -->
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" routerLink="/home/proveedor/listarProveedores">
+          <i class="fas fa-times"></i> Cancelar
+        </button>
+        <button type="submit"
+                class="btn btn-primary"
+                [disabled]="proveedorForm.invalid">
+          <i class="fas fa-save"></i> Registrar Proveedor
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

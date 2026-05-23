@@ -1,0 +1,54 @@
+[
+  {
+    "nombre": "Laboratorios Pfizer Perú S.A.",
+    "telefono": 14567890,
+    "docIdentidad": "20100123456",
+    "tipoDoc": "ruc",
+    "direccion": "Av. Javier Prado Este 6210, La Molina, Lima",
+    "correo": "contacto@pfizer.com.pe",
+    "estado": "prueba",
+    "fechaCreacion": "2024-01-15",
+    "description": "Laboratorio farmacéutico multinacional especializado en medicamentos veterinarios y vacunas",
+    "tipoProveedor": "juridico",
+    "especialidad": "Medicamentos"
+  },
+  {
+    "nombre": "Bayer S.A.",
+    "telefono": 15678901,
+    "docIdentidad": "20100234567",
+    "tipoDoc": "ruc",
+    "direccion": "Av. Paseo de la República 3145, San Isidro, Lima",
+    "correo": "info@bayer.com.pe",
+    "estado": "recomendado",
+    "fechaCreacion": "2024-01-20",
+    "description": "Empresa alemana líder en ciencias de la vida, salud animal y agricultura",
+    "tipoProveedor": "juridico",
+    "especialidad": "Vacunas"
+  },
+  {
+    "nombre": "Dr. Carlos Mendoza Veterinario",
+    "telefono": 987654321,
+    "docIdentidad": "12345678",
+    "tipoDoc": "dni",
+    "direccion": "Calle Los Alamos 123, Miraflores, Lima",
+    "correo": "cmendoza@veterinario.pe",
+    "estado": "no_recomendado",
+    "fechaCreacion": "2024-03-01",
+    "description": "Veterinario especialista en animales mayores con 15 años de experiencia",
+    "tipoProveedor": "natural",
+    "especialidad": "Servicios"
+  },
+  {
+    "nombre": "Dra. Ana Rodríguez - Consultora Veterinaria",
+    "telefono": 987123456,
+    "docIdentidad": "87654321",
+    "tipoDoc": "dni",
+    "direccion": "Av. Arequipa 2145, Lince, Lima",
+    "correo": "arodriguez@consultora.pe",
+    "estado": "inactivo",
+    "fechaCreacion": "2024-03-20",
+    "description": "Médica veterinaria especialista en reproducción animal y asesoría técnica",
+    "tipoProveedor": "natural",
+    "especialidad": "Servicios"
+  }
+]

@@ -1,0 +1,326 @@
+<!-- NAVBAR START -->
+<nav class="navbar">
+    <div class="navbar-brand">
+        <span class="clinic-name">Clínica Veterinaria Bull Pet's</span>
+    </div>
+    <div class="navbar-user">
+        <div class="user-dropdown" (click)="toggleUserDropdown()">
+            <span class="user-name">{{ resumenperfil?.nombre || 'Usuario' }}</span>
+            <div class="user-avatar">
+                <i class="fas fa-user"></i>
+            </div>
+            <i class="fas fa-chevron-down dropdown-arrow"></i>
+        </div>
+        <!-- User Dropdown Menu -->
+        <div   class="user-dropdown-menu" [class.active]="isUserDropdownOpen">
+            <div class="dropdown-header">
+                <div class="user-info">
+                    <div class="user-avatar-large">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-details" *ngIf="resumenperfil">
+                        <h4>{{ resumenperfil.nombre }} {{ resumenperfil.apellido }}</h4>
+                        <p>{{ resumenperfil.cargo | titlecase }}</p>
+                    </div>
+                    <div class="user-details" *ngIf="!resumenperfil">
+                        <h4>Cargando...</h4>
+                        <p>Usuario</p>
+                    </div>
+                </div>
+            </div>
+            <div class="dropdown-divider"></div>
+            <div class="dropdown-body">
+                <div class="dropdown-item" (click)="goToProfile()">
+                    <i class="fas fa-user-cog"></i>
+                    <span>Mi Perfil</span>
+                </div>
+                <div class="dropdown-item" (click)="goToSettings()" *ngIf="canAccessConfiguracion()">
+                    <i class="fas fa-cog"></i>
+                    <span>Configuración</span>
+                </div>
+            </div>
+            <div class="dropdown-divider"></div>
+            <div class="dropdown-footer">
+                <div class="dropdown-item logout" (click)="logout()">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Cerrar Sesión</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+<!-- NAVBAR END -->
+
+<div class="dashboard-container">
+    <!-- SIDEBAR START -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <!-- Added logo to sidebar as white version -->
+            <div class="logo-container">
+                <img src="logo.png" alt="Logo Veterinaria" class="sidebar-logo">
+            </div>
+            <h3>Interfaz</h3>
+        </div>
+
+        <nav class="sidebar-nav">
+            <ul class="nav-list">
+                <!-- Dashboard -->
+                <li class="nav-item" [class.active]="activeMenuItem === 'dashboard' && !activeSubmenu">
+                    <div class="nav-link" (click)="setActiveMenuItem('dashboard', $event, 'home/dashboard')">
+                        <i class="fas fa-home"></i>
+                        <span>Dashboard</span>
+                    </div>
+                </li>
+
+                <!-- Ventas -->
+                <li class="nav-item has-submenu" [class.active]="activeMenuItem === 'ventas'" *ngIf="canAccessVentas()">
+                  <div class="nav-link" (click)="toggleSubmenu('ventas')">
+                      <i class="fas fa-dollar-sign"></i>
+                      <span>Ventas</span>
+                      <i class="fas submenu-arrow"
+                          [class.fa-chevron-right]="activeSubmenu !== 'ventas'"
+                          [class.fa-chevron-down]="activeSubmenu === 'ventas'"></i>
+                  </div>
+                  <ul class="submenu" [class.active]="activeSubmenu === 'ventas'">
+                      <li><div class="submenu-link" (click)="navigateTo('home/ventas/listar')">
+                          <i class="fas fa-list-ul"></i>
+                          <span>Listar Ventas</span>
+                      </div></li>
+                      <li><div class="submenu-link" (click)="navigateTo('home/ventas/registrar')">
+                          <i class="fas fa-cash-register"></i> <span>Nueva Venta</span>
+                      </div></li>
+                  </ul>
+              </li>
+
+                <!-- Compras -->
+                <li class="nav-item has-submenu" [class.active]="activeMenuItem === 'compras'" *ngIf="canAccessCompras()">
+                    <div class="nav-link" (click)="toggleSubmenu('compras')">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span>Compras</span>
+                        <i class="fas submenu-arrow"
+                           [class.fa-chevron-right]="activeSubmenu !== 'compras'"
+                           [class.fa-chevron-down]="activeSubmenu === 'compras'"></i>
+                    </div>
+                    <ul class="submenu" [class.active]="activeSubmenu === 'compras'">
+                        <li><div class="submenu-link" (click)="navigateTo('home/compras/ordenCompra/listar')">
+                            <i class="fas fa-list-ul"></i>
+                            <span>Ver Compras</span>
+                        </div></li>
+                        <li><div class="submenu-link" (click)="navigateTo('home/compras/ordenCompra/generar')">
+                            <i class="fas fa-user-plus"></i>
+                            <span>Agregar Compra</span>
+                        </div></li>
+                    </ul>
+                </li>
+
+                <!-- Personal -->
+                <li class="nav-item has-submenu" [class.active]="activeMenuItem === 'personal'" *ngIf="canAccessPersonal()">
+                    <div class="nav-link" (click)="toggleSubmenu('personal')">
+                        <i class="fas fa-paw"></i>
+                        <span>Personal</span>
+                        <i class="fas submenu-arrow"
+                           [class.fa-chevron-right]="activeSubmenu !== 'personal'"
+                           [class.fa-chevron-down]="activeSubmenu === 'personal'"></i>
+                    </div>
+                    <ul class="submenu" [class.active]="activeSubmenu === 'personal'">
+                        <li><div class="submenu-link" (click)="navigateTo('home/personal/listarEmpleados')">
+                            <i class="fas fa-search"></i>
+                            <span>Listar Personal</span>
+                        </div></li>
+                        <li><div class="submenu-link" (click)="navigateTo('home/personal/agregarEmpleados')">
+                            <i class="fas fa-plus-circle"></i>
+                            <span>Registrar Personal</span>
+                        </div></li>
+                    </ul>
+                </li>
+
+                <!-- Usuarios del Sistema -->
+                <li class="nav-item has-submenu" [class.active]="activeMenuItem === 'usuarios'" *ngIf="canAccessUsuarios()">
+                    <div class="nav-link" (click)="toggleSubmenu('usuarios')">
+                        <i class="fas fa-users-cog"></i>
+                        <span>Usuarios</span>
+                        <i class="fas submenu-arrow"
+                           [class.fa-chevron-right]="activeSubmenu !== 'usuarios'"
+                           [class.fa-chevron-down]="activeSubmenu === 'usuarios'"></i>
+                    </div>
+                    <ul class="submenu" [class.active]="activeSubmenu === 'usuarios'">
+                        <li><div class="submenu-link" (click)="navigateTo('home/usuarios/listarUsuarios')">
+                            <i class="fas fa-users"></i>
+                            <span>Ver Usuarios</span>
+                        </div></li>
+                    </ul>
+                </li>
+
+                <!-- Clientes/Propietarios -->
+                <li class="nav-item has-submenu" [class.active]="activeMenuItem === 'clientes'" *ngIf="canAccessClientes()">
+                    <div class="nav-link" (click)="toggleSubmenu('clientes')">
+                        <i class="fas fa-user-friends"></i>
+                        <span>Clientes</span>
+                        <i class="fas submenu-arrow"
+                           [class.fa-chevron-right]="activeSubmenu !== 'clientes'"
+                           [class.fa-chevron-down]="activeSubmenu === 'clientes'"></i>
+                    </div>
+                    <ul class="submenu" [class.active]="activeSubmenu === 'clientes'">
+                        <li><div class="submenu-link" (click)="navigateTo('home/cliente/listar')">
+                            <i class="fas fa-address-book"></i>
+                            <span>Ver Clientes</span>
+                        </div></li>
+                        <li><div class="submenu-link" (click)="navigateTo('home/cliente/registrar')">
+                            <i class="fas fa-user-plus"></i>
+                            <span>Registrar Cliente</span>
+                        </div></li>
+                    </ul>
+                </li>
+
+                <!-- Pacientes/Mascotas -->
+                <li class="nav-item has-submenu" [class.active]="activeMenuItem === 'pacientes'" *ngIf="canAccessPacientes()">
+                  <div class="nav-link" (click)="toggleSubmenu('pacientes')">
+                    <i class="fas fa-paw"></i>
+                    <span>Pacientes</span>
+                    <i class="fas submenu-arrow"
+                      [class.fa-chevron-right]="activeSubmenu !== 'pacientes'"
+                      [class.fa-chevron-down]="activeSubmenu === 'pacientes'"></i>
+                  </div>
+                  <ul class="submenu" [class.active]="activeSubmenu === 'pacientes'">
+                    <li><div class="submenu-link" (click)="navigateTo('home/paciente/listar')">
+                      <i class="fas fa-list-alt"></i>
+                      <span>Listar Pacientes</span>
+                    </div></li>
+                    <li><div class="submenu-link" (click)="navigateTo('home/paciente/caracteristicas')">
+                      <i class="fas fa-search"></i> <span>Mascota/Raza</span>
+                    </div></li>
+                  </ul>
+                </li>
+
+                <!-- Citas -->
+                <li class="nav-item has-submenu" [class.active]="activeMenuItem === 'citas'" *ngIf="canAccessCitas()">
+                  <div class="nav-link" (click)="toggleSubmenu('citas')">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>Citas</span>
+                    <i class="fas submenu-arrow"
+                      [class.fa-chevron-right]="activeSubmenu !== 'citas'"
+                      [class.fa-chevron-down]="activeSubmenu === 'citas'"></i>
+                  </div>
+                  <ul class="submenu" [class.active]="activeSubmenu === 'citas'">
+                    <li><div class="submenu-link" (click)="navigateTo('home/citas/listar')">
+                      <i class="fas fa-list-ul"></i>
+                      <span>Listar Citas</span>
+                    </div></li>
+                  </ul>
+                </li>
+
+                <!-- Productos -->
+                 <li class="nav-item has-submenu" [class.active]="activeMenuItem === 'productos'" *ngIf="canAccessProductos()">
+                      <div class="nav-link" (click)="toggleSubmenu('productos')">
+                          <i class="fas fa-box"></i>
+                          <span>Productos</span>
+                          <i class="fas submenu-arrow"
+                            [class.fa-chevron-right]="activeSubmenu !== 'productos'"
+                            [class.fa-chevron-down]="activeSubmenu === 'productos'"></i>
+                      </div>
+                      <ul class="submenu" [class.active]="activeSubmenu === 'productos'">
+                          <li>
+                              <div class="submenu-link" (click)="navigateTo('home/productos/listarProductos')">
+                                  <i class="fas fa-list"></i>
+                                  <span>Listar</span>
+                              </div>
+                          </li>
+                          <li>
+                              <div class="submenu-link" (click)="navigateTo('/home/productos/registrarProducto')">
+                                  <i class="fas fa-plus"></i>
+                                  <span>Registrar</span>
+                              </div>
+                          </li>
+                      </ul>
+                  </li>
+
+                <!-- Servicios -->
+                 <li class="nav-item has-submenu" [class.active]="activeMenuItem === 'servicios'" *ngIf="canAccessServicios()">
+                    <div class="nav-link" (click)="toggleSubmenu('servicios')">
+                        <i class="fas fa-handshake"></i> <span>Servicios</span>
+                        <i class="fas submenu-arrow"
+                            [class.fa-chevron-right]="activeSubmenu !== 'servicios'"
+                            [class.fa-chevron-down]="activeSubmenu === 'servicios'"></i>
+                    </div>
+                    <ul class="submenu" [class.active]="activeSubmenu === 'servicios'">
+                        <li>
+                            <div class="submenu-link" (click)="navigateTo('home/servicios/listarServicios')">
+                                <i class="fas fa-list"></i>
+                                <span>Listar</span>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="submenu-link" (click)="navigateTo('/home/servicios/registrarServicio')">
+                                <i class="fas fa-plus"></i>
+                                <span>Registrar</span>
+                            </div>
+                        </li>
+                    </ul>
+                </li>
+
+                <!-- Proveedores -->
+                <li class="nav-item has-submenu" [class.active]="activeMenuItem === 'proveedores'" *ngIf="canAccessProveedores()">
+                    <div class="nav-link" (click)="toggleSubmenu('proveedores')">
+                        <i class="fas fa-calendar-check"></i>
+                        <span>proveedores</span>
+                        <i class="fas submenu-arrow"
+                           [class.fa-chevron-right]="activeSubmenu !== 'proveedores'"
+                           [class.fa-chevron-down]="activeSubmenu === 'proveedores'"></i>
+                    </div>
+                    <ul class="submenu" [class.active]="activeSubmenu === 'proveedores'">
+                        <li><div class="submenu-link" (click)="navigateTo('home/proveedor/listarProveedores')">
+                            <i class="fas fa-calendar"></i>
+                            <span>Listar</span>
+                        </div></li>
+                        <li><div class="submenu-link" (click)="navigateTo('home/proveedor/registrarProveedor')">
+                            <i class="fas fa-calendar-plus"></i>
+                            <span> Registrar</span>
+                        </div></li>
+                    </ul>
+                </li>
+
+                <!-- Almacen -->
+                <li class="nav-item has-submenu" [class.active]="activeMenuItem === 'Almacen'" *ngIf="canAccessAlmacen()">
+                    <div class="nav-link" (click)="toggleSubmenu('almacen')">
+                        <i class="fas fa-boxes"></i>
+                        <span>Almacen</span>
+                        <i class="fas submenu-arrow"
+                           [class.fa-chevron-right]="activeSubmenu !== 'almacen'"
+                           [class.fa-chevron-down]="activeSubmenu === 'almacen'"></i>
+                    </div>
+                    <ul class="submenu" [class.active]="activeSubmenu === 'almacen'">
+                        <li><div class="submenu-link" (click)="navigateTo('home/almacen/')">
+                            <i class="fas fa-pills"></i>
+                            <span>Lista</span>
+                        </div></li>
+                    </ul>
+                </li>
+
+                <!-- servicios externos -->
+                <li class="nav-item has-submenu" [class.active]="activeMenuItem === 'servicios-externos'" *ngIf="canAccessServiciosExternos()">
+                    <div class="nav-link" (click)="toggleSubmenu('servicios-externos')">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Servicios Externos</span>
+                        <i class="fas submenu-arrow"
+                           [class.fa-chevron-right]="activeSubmenu !== 'servicios-externos'"
+                           [class.fa-chevron-down]="activeSubmenu === 'servicios-externos'"></i>
+                    </div>
+                    <ul class="submenu" [class.active]="activeSubmenu === 'servicios-externos'">
+                        <li><div class="submenu-link" (click)="navigateTo('home/servicios-externos/')">
+                            <i class="fas fa-dollar-sign"></i>
+                            <span>Listar</span>
+                        </div></li>
+                    </ul>
+                </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="main-content">
+        <router-outlet></router-outlet>
+    </main>
+</div>
+
+<!-- Overlay for dropdown -->
+<div class="dropdown-overlay" [class.active]="isUserDropdownOpen" (click)="closeUserDropdown()"></div>

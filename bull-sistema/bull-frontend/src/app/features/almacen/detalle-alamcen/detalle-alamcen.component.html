@@ -1,0 +1,274 @@
+<!-- Loading State -->
+<div *ngIf="loading" class="loading-container">
+  <div class="loading-spinner">
+    <i class="fas fa-spinner fa-spin"></i>
+    <p>Cargando detalle del almacén...</p>
+  </div>
+</div>
+
+<!-- Error State -->
+<div *ngIf="error && !loading" class="error-container">
+  <div class="error-content">
+    <i class="fas fa-exclamation-triangle"></i>
+    <h3>Error al cargar</h3>
+    <p>No se pudo obtener el detalle del almacén</p>
+    <button class="btn-retry" (click)="cargarDetalleAlmacen()">
+      <i class="fas fa-redo"></i>
+      Reintentar
+    </button>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div *ngIf="detalleAlmacen && !loading && !error" class="detalle-container">
+
+  <!-- Header con información del almacén -->
+  <div class="almacen-header">
+    <div class="header-content">
+      <div class="header-left">
+        <div class="almacen-info">
+          <h1 class="almacen-title">
+            <i class="fas fa-warehouse"></i>
+            Almacén {{ detalleAlmacen.codigo }}
+          </h1>
+          <p class="almacen-direccion">
+            <i class="fas fa-map-marker-alt"></i>
+            {{ detalleAlmacen.direccion }}
+          </p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="almacen-estado">
+          <span class="estado-badge" [ngClass]="'estado-' + detalleAlmacen.estado.toLowerCase()">
+            <i class="fas" [ngClass]="{
+              'fa-boxes': detalleAlmacen.estado.toLowerCase() === 'lleno',
+              'fa-box-open': detalleAlmacen.estado.toLowerCase() === 'vacio'
+            }"></i>
+            {{ detalleAlmacen.estado | titlecase }}
+          </span>
+        </div>
+        <div class="almacen-fecha">
+          <small>Creado: {{ detalleAlmacen.fechaCreacion | date:'dd/MM/yyyy' }}</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Estadísticas de productos y stock por presentación -->
+  <div class="stats-container">
+    <!-- Productos Activos -->
+    <div class="stat-card">
+      <div class="stat-icon activos">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ productosActivos }}</h3>
+        <p>Productos Activos</p>
+        <small>{{ totalProductos }} productos totales</small>
+      </div>
+    </div>
+
+    <!-- Stock por Unidad -->
+    <div class="stat-card">
+      <div class="stat-icon unidad">
+        <i class="fas fa-box"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ stockPorUnidad }}</h3>
+        <p>Stock en Unidades</p>
+        <small>Presentación individual</small>
+      </div>
+    </div>
+
+    <!-- Stock por Caja -->
+    <div class="stat-card">
+      <div class="stat-icon caja">
+        <i class="fas fa-boxes"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ stockPorCaja }}</h3>
+        <p>Stock en Cajas</p>
+        <small>Presentación por caja</small>
+      </div>
+    </div>
+
+    <!-- Stock por Blister -->
+    <div class="stat-card">
+      <div class="stat-icon blister">
+        <i class="fas fa-layer-group"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ stockPorBlister }}</h3>
+        <p>Stock en Blísters</p>
+        <small>Presentación farmacéutica</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtros para productos -->
+  <div class="filtros-container">
+    <div class="filtros-header">
+      <h2 class="productos-title">
+        <i class="fas fa-list"></i>
+        Productos en Almacén
+      </h2>
+      <div class="filtros-actions">
+        <button class="btn-clear-filters" (click)="limpiarFiltros()">
+          <i class="fas fa-eraser"></i>
+          Limpiar Filtros
+        </button>
+      </div>
+    </div>
+
+    <div class="filtros-content">
+      <!-- Búsqueda -->
+      <div class="search-group">
+        <div class="search-box">
+          <i class="fas fa-search"></i>
+          <input
+            type="text"
+            placeholder="Buscar productos..."
+            [(ngModel)]="terminoBusqueda"
+            (input)="onBusquedaChange()">
+        </div>
+      </div>
+
+      <!-- Filtros -->
+      <div class="filters-group">
+        <div class="filter-item">
+          <label>Estado:</label>
+          <select [(ngModel)]="estadoFiltro" (change)="onEstadoChange()">
+            <option *ngFor="let estado of estadosDisponibles" [value]="estado.value">
+              {{ estado.label }}
+            </option>
+          </select>
+        </div>
+        
+        <div class="filter-item">
+          <label>Tipo:</label>
+          <select [(ngModel)]="tipoFiltro" (change)="onTipoChange()">
+            <option *ngFor="let tipo of tiposDisponibles" [value]="tipo.value">
+              {{ tipo.label }}
+            </option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contador de resultados -->
+    <div class="results-info">
+      <span>Mostrando {{ totalProductosFiltrados }} de {{ totalProductos }} productos</span>
+    </div>
+  </div>
+
+  <!-- Tabla de productos -->
+  <div class="productos-container">
+    <div *ngIf="productosFiltrados.length > 0; else noProductsTemplate" class="table-container">
+      <table class="productos-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Producto</th>
+            <th>Información</th>
+            <th>Stock Unidad</th>
+            <th>Stock Caja</th>
+            <th>Stock Blister</th>
+            <th>Fecha Creación</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let producto of productosFiltrados" class="producto-row">
+            <td class="id-cell">{{ producto.id }}</td>
+            <td class="nombre-cell">
+              <div class="product-info">
+                <div class="product-avatar">
+                  <i class="fas fa-box"></i>
+                </div>
+                <div class="product-details">
+                  <div class="product-name">{{ producto.nombre }}</div>
+                  <div class="product-code">{{ producto.codigo }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="info-cell">
+              <div class="product-basic-info">
+                <div class="product-item">
+                  <i class="fas fa-tag"></i>
+                  <span class="badge badge-info">{{ producto.tipo }}</span>
+                </div>
+                <div class="product-item">
+                  <i class="fas fa-info-circle"></i>
+                  <span class="badge" [ngClass]="producto.estado === 'disponible' ? 'badge-success' : 'badge-danger'">
+                    <i class="fas" [ngClass]="producto.estado === 'disponible' ? 'fa-check-circle' : 'fa-times-circle'"></i>
+                    {{ producto.estado | titlecase }}
+                  </span>
+                </div>
+              </div>
+            </td>
+            <!-- Stock Unidad -->
+            <td class="stock-cell">
+              <ng-container *ngIf="getStockPorPresentacion(producto, 'unidad') as stockUnidad; else noStockUnidad">
+                <div class="stock-simple" [ngClass]="{
+                  'stock-low': stockUnidad.stock <= stockUnidad.stockMinimo,
+                  'stock-normal': stockUnidad.stock > stockUnidad.stockMinimo
+                }">
+                  <strong>{{ stockUnidad.stock }}</strong>
+                </div>
+              </ng-container>
+              <ng-template #noStockUnidad>
+                <div class="no-stock">-</div>
+              </ng-template>
+            </td>
+            <!-- Stock Caja -->
+            <td class="stock-cell">
+              <ng-container *ngIf="getStockPorPresentacion(producto, 'caja') as stockCaja; else noStockCaja">
+                <div class="stock-simple" [ngClass]="{
+                  'stock-low': stockCaja.stock <= stockCaja.stockMinimo,
+                  'stock-normal': stockCaja.stock > stockCaja.stockMinimo
+                }">
+                  <strong>{{ stockCaja.stock }}</strong>
+                </div>
+              </ng-container>
+              <ng-template #noStockCaja>
+                <div class="no-stock">-</div>
+              </ng-template>
+            </td>
+            <!-- Stock Blister -->
+            <td class="stock-cell">
+              <ng-container *ngIf="getStockPorPresentacion(producto, 'blister') as stockBlister; else noStockBlister">
+                <div class="stock-simple" [ngClass]="{
+                  'stock-low': stockBlister.stock <= stockBlister.stockMinimo,
+                  'stock-normal': stockBlister.stock > stockBlister.stockMinimo
+                }">
+                  <strong>{{ stockBlister.stock }}</strong>
+                </div>
+              </ng-container>
+              <ng-template #noStockBlister>
+                <div class="no-stock">-</div>
+              </ng-template>
+            </td>
+            <td class="fecha-cell">
+              <span class="fecha">{{ producto.fechaCreacion | date:'dd/MM/yyyy' }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Template cuando no hay productos -->
+    <ng-template #noProductsTemplate>
+      <div class="no-products-container">
+        <div class="no-products-content">
+          <i class="fas fa-box-open no-products-icon"></i>
+          <h3>No hay productos</h3>
+          <p *ngIf="terminoBusqueda || estadoFiltro !== 'todos' || tipoFiltro !== 'todos'; else emptyAlmacen">
+            No se encontraron productos con los filtros aplicados.
+          </p>
+          <ng-template #emptyAlmacen>
+            <p>Este almacén no tiene productos registrados.</p>
+          </ng-template>
+        </div>
+      </div>
+    </ng-template>
+  </div>
+</div>

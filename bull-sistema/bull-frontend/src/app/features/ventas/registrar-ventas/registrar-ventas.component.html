@@ -1,0 +1,389 @@
+<div class="ventas-container">
+
+  <!-- Vista Principal -->
+  <div *ngIf="vistaActual === 'canasta'" class="ventas-main">
+
+    <!-- SECCIÓN DE DATOS GENERALES (3 columnas fijas) -->
+    <div class="datos-generales-section">
+      <div class="datos-header">
+        <h2><i class="fas fa-file-invoice-dollar"></i> Datos Generales de la Venta</h2>
+        <button 
+          class="btn-venta-rapida" 
+          (click)="procesarVentaRapida()"
+          [disabled]="canasta.length === 0"
+          title="Realizar venta rápida sin datos de cliente">
+          <i class="fas fa-bolt"></i>
+          Venta Rápida
+        </button>
+      </div>
+
+      <div class="datos-grid">
+        <!-- DATOS DE FACTURACIÓN -->
+        <div class="datos-facturacion">
+          <div class="datos-card-header">
+            <h3><i class="fas fa-file-invoice"></i> Facturación</h3>
+          </div>
+          <div class="datos-card-content" [formGroup]="ventaForm">
+            <div>
+
+            </div>
+            <div class="form-group">
+              <label>Tipo Comprobante</label>
+              <select formControlName="tipoComprobante" (change)="onTipoComprobanteChange()">
+                <option *ngFor="let tipo of tipoComprobanteOptions" [value]="tipo.value">
+                  {{ tipo.label }}
+                </option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Serie</label>
+              <input type="text" formControlName="serie" readonly>
+            </div>
+            <div class="form-group">
+              <label>Número</label>
+              <input type="number" formControlName="numero" readonly>
+            </div>
+          </div>
+        </div>
+
+        <!-- DATOS DEL CLIENTE -->
+        <div class="datos-cliente">
+          <div class="datos-card-header">
+            <h3><i class="fas fa-user"></i> Cliente</h3>
+          </div>
+          <div class="datos-card-content" [formGroup]="clienteForm">
+            <div class="form-group">
+              <label>Tipo Documento</label>
+              <select formControlName="tipoDocumento" (change)="onTipoDocumentoClienteChange()">
+                <option *ngFor="let tipo of tipoDocumento" [value]="tipo.value">
+                  {{ tipo.label }}
+                </option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Número</label>
+              <div class="input-with-button">
+                <input
+                  type="text"
+                  formControlName="numeroDocumento"
+                  [placeholder]="'Número de ' + (clienteForm.get('tipoDocumento')?.value || 'documento')"
+                  [maxlength]="getMaxLengthForDocumento(clienteForm.get('tipoDocumento')?.value)"
+                  (input)="onNumeroDocumentoChange()">
+                <button
+                  class="btn-buscar-mini"
+                  (click)="buscarClientePorNumeroDocumento()"
+                  [disabled]="!clienteForm.get('numeroDocumento')?.value || !clienteForm.get('tipoDocumento')?.value || loadingCliente">
+                  <i class="fas fa-search" *ngIf="!loadingCliente"></i>
+                  <i class="fas fa-spinner fa-spin" *ngIf="loadingCliente"></i>
+                </button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Nombre Completo</label>
+              <input
+                type="text"
+                formControlName="nombres"
+                placeholder="Nombres y apellidos completos"
+                [readonly]="clienteEncontrado && !modoEdicionCliente">
+            </div>
+          </div>
+        </div>
+
+        <!-- IMPUESTOS Y TOTALES -->
+        <div class="datos-totales">
+          <div class="datos-card-header">
+            <h3><i class="fas fa-calculator"></i> Totales</h3>
+          </div>
+          <div class="datos-card-content">
+            <div class="totales-list">
+              <div class="total-row">
+                <span>Subtotal:</span>
+                <span>{{ calcularSubtotal() | currency:'PEN':'symbol':'1.2-2' }}</span>
+              </div>
+              <div class="total-row">
+                <span>Descuentos:</span>
+                <span class="descuento">-{{ getMontoDescuentoTotal() | currency:'PEN':'symbol':'1.2-2' }}</span>
+              </div>
+              <div class="total-row">
+                <span>IGV (18%):</span>
+                <span>{{ calcularIGVTotal() | currency:'PEN':'symbol':'1.2-2' }}</span>
+              </div>
+              <div class="total-final">
+                <span>TOTAL:</span>
+                <span>{{ calcularTotal() | currency:'PEN':'symbol':'1.2-2' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTONES DE ACCIÓN MEJORADOS -->
+    <div class="action-buttons-section modern-actions">
+      <button class="btn-action modern-btn btn-productos" (click)="mostrarProductos()">
+        <div class="btn-icon">
+          <i class="fas fa-box"></i>
+        </div>
+        <div class="btn-content">
+          <span class="btn-title">Productos</span>
+          <span class="btn-subtitle">Agregar al carrito</span>
+        </div>
+      </button>
+
+      <button class="btn-action modern-btn btn-servicios" (click)="mostrarServicios()">
+        <div class="btn-icon">
+          <i class="fas fa-concierge-bell"></i>
+        </div>
+        <div class="btn-content">
+          <span class="btn-title">Servicios</span>
+          <span class="btn-subtitle">Agregar al carrito</span>
+        </div>
+      </button>
+
+      <button *ngIf="canasta.length > 0" class="btn-action modern-btn btn-limpiar" (click)="limpiarCanasta()">
+        <div class="btn-icon">
+          <i class="fas fa-broom"></i>
+        </div>
+        <div class="btn-content">
+          <span class="btn-title">Limpiar</span>
+          <span class="btn-subtitle">Vaciar carrito</span>
+        </div>
+      </button>
+    </div>
+
+    <!-- CARRITO DE COMPRAS -->
+    <div class="carrito-section modern-cart">
+      <div class="carrito-header modern-header">
+        <h2><i class="fas fa-shopping-cart"></i> Carrito de Compras</h2>
+        <div class="items-badge">{{ getTotalItems() }} items</div>
+      </div>
+
+      <div class="carrito-content">
+
+      <!-- Mensaje Canasta Vacía -->
+      <div *ngIf="canasta.length === 0" class="empty-canasta">
+        <div class="empty-icon">
+          <i class="fas fa-shopping-basket"></i>
+        </div>
+        <h3>La canasta está vacía</h3>
+        <p>Agregue productos o servicios utilizando los botones de arriba</p>
+      </div>
+
+      <!-- Tabla de Items -->
+      <div *ngIf="canasta.length > 0" class="canasta-table-container modern-table-container">
+        <table class="canasta-table modern-table">
+          <thead>
+            <tr>
+              <th class="col-item">
+                <i class="fas fa-tag"></i> Producto/Servicio
+              </th>
+              <th class="col-tipo">
+                <i class="fas fa-layer-group"></i> Tipo
+              </th>
+              <th class="col-cantidad">
+                <i class="fas fa-sort-numeric-up"></i> Cantidad
+              </th>
+              <th class="col-precio">
+                <i class="fas fa-dollar-sign"></i> Precio Unit.
+              </th>
+              <th class="col-descuento">
+                <i class="fas fa-percentage"></i> Descuento
+              </th>
+              <th class="col-subtotal">
+                <i class="fas fa-calculator"></i> Subtotal
+              </th>
+              <th class="col-igv">
+                <i class="fas fa-receipt"></i> IGV
+              </th>
+              <th class="col-total">
+                <i class="fas fa-coins"></i> Total
+              </th>
+              <th class="col-actions">
+                <i class="fas fa-cogs"></i> Acciones
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of canasta; let i = index" class="canasta-row">
+              <td class="item-info modern-item">
+                <div class="item-card">
+                  <div class="item-image-wrapper">
+                    <img *ngIf="item.imagen" [src]="item.imagen" [alt]="item.nombre" class="item-image">
+                    <div *ngIf="!item.imagen" class="item-placeholder">
+                      <i class="fas" [ngClass]="item.tipo === 'Producto' ? 'fa-box' : 'fa-concierge-bell'"></i>
+                    </div>
+                  </div>
+                  <div class="item-details">
+                    <h4 class="item-name">{{ item.nombre }}</h4>
+                    <div class="item-meta">
+                      <span *ngIf="item.categoria" class="item-category">{{ item.categoria }}</span>
+                    </div>
+                  </div>
+                </div>
+              </td>
+
+              <td class="tipo-cell">
+                <span class="tipo-badge modern-badge" [ngClass]="item.tipo.toLowerCase()">
+                  <i class="fas" [ngClass]="item.tipo === 'Producto' ? 'fa-box' : 'fa-concierge-bell'"></i>
+                  {{ item.tipo }}
+                </span>
+              </td>
+
+              <td class="cantidad-cell">
+                <div class="cantidad-control modern-control">
+                  <button
+                    class="qty-btn qty-minus"
+                    (click)="actualizarCantidadItem(item, item.cantidad - 1)"
+                    [disabled]="item.cantidad <= 1">
+                    <i class="fas fa-minus"></i>
+                  </button>
+                  <input
+                    type="number"
+                    [value]="item.cantidad"
+                    #cantidadInput
+                    (input)="actualizarCantidadItem(item, +cantidadInput.value)"
+                    min="1"
+                    class="qty-input modern-input">
+                  <button
+                    class="qty-btn qty-plus"
+                    (click)="actualizarCantidadItem(item, item.cantidad + 1)">
+                    <i class="fas fa-plus"></i>
+                  </button>
+                </div>
+                <div class="cantidad-unit">
+                  <span class="unit-label">{{ item.unidad }}</span>
+                </div>
+              </td>
+
+              <td class="precio-cell">
+                <div class="precio-display">
+                  <span class="precio-amount">{{ item.precio_unidad | currency:'PEN':'symbol':'1.2-2' }}</span>
+                </div>
+              </td>
+
+              <td class="descuento-cell">
+                <div class="descuento-control modern-control">
+                  <input
+                    type="number"
+                    [value]="item.descuento_porcentaje"
+                    #descuentoInput
+                    (input)="aplicarDescuento(item, +descuentoInput.value)"
+                    min="0"
+                    max="100"
+                    class="descuento-input modern-input"
+                    placeholder="0">
+                  <span class="descuento-symbol">%</span>
+                </div>
+              </td>
+
+              <td class="subtotal-cell">
+                <div class="amount-display">
+                  <span class="subtotal-amount">{{ item.subtotal_linea | currency:'PEN':'symbol':'1.2-2' }}</span>
+                </div>
+              </td>
+
+              <td class="igv-cell">
+                <div class="amount-display">
+                  <span class="igv-amount">{{ item.igv_linea | currency:'PEN':'symbol':'1.2-2' }}</span>
+                </div>
+              </td>
+
+              <td class="total-cell">
+                <div class="total-display">
+                  <span class="total-amount">{{ (item.subtotal_linea + item.igv_linea) | currency:'PEN':'symbol':'1.2-2' }}</span>
+                </div>
+              </td>
+
+              <td class="actions-cell">
+                <button
+                  class="btn-eliminar modern-delete-btn"
+                  (click)="eliminarItemCanasta(i)"
+                  title="Eliminar item">
+                  <i class="fas fa-trash-alt"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Botones de Procesamiento dentro del carrito -->
+      <div *ngIf="canasta.length > 0" class="carrito-actions">
+        <button
+          class="btn-procesar"
+          (click)="procesarVenta()"
+          [disabled]="isLoading || !clienteSeleccionado">
+          <i class="fas fa-credit-card" *ngIf="!isLoading"></i>
+          <i class="fas fa-spinner fa-spin" *ngIf="isLoading"></i>
+          {{ isLoading ? 'Procesando...' : 'Procesar Venta' }}
+        </button>
+      </div>
+      </div>
+    </div>
+
+    <!-- Botones de Procesamiento -->
+    <div *ngIf="canasta.length > 0" class="process-section">
+      <button
+        class="btn-procesar"
+        (click)="procesarVenta()"
+        [disabled]="isLoading || !clienteSeleccionado">
+        <i class="fas fa-credit-card" *ngIf="!isLoading"></i>
+        <i class="fas fa-spinner fa-spin" *ngIf="isLoading"></i>
+        {{ isLoading ? 'Procesando...' : 'Procesar Venta' }}
+      </button>
+
+      <button
+        class="btn-guardar-borrador"
+        [disabled]="isLoading">
+        <i class="fas fa-save"></i>
+        Guardar Borrador
+      </button>
+    </div>
+  </div>
+
+  <!-- Vista Selección de Productos -->
+  <div *ngIf="vistaActual === 'productos'" class="selector-vista">
+    <div class="vista-header">
+      <div class="header-left">
+        <h2><i class="fas fa-boxes"></i> Seleccionar Productos</h2>
+        <p>Elige los productos para agregar a tu venta</p>
+      </div>
+      <div class="header-right">
+        <button class="btn-volver" (click)="volverCanasta()">
+          <i class="fas fa-arrow-left"></i> Volver a Canasta
+        </button>
+      </div>
+    </div>
+
+    <app-productos-selector (productoAgregado)="onProductoAgregado($event)">
+    </app-productos-selector>
+  </div>
+
+  <!-- Vista Selección de Servicios -->
+  <div *ngIf="vistaActual === 'servicios'" class="selector-vista">
+    <div class="vista-header">
+      <div class="header-left">
+        <h2><i class="fas fa-concierge-bell"></i> Seleccionar Servicios</h2>
+        <p>Elige los servicios para agregar a tu venta</p>
+      </div>
+      <div class="header-right">
+        <button class="btn-volver" (click)="volverCanasta()">
+          <i class="fas fa-arrow-left"></i> Volver a Canasta
+        </button>
+      </div>
+    </div>
+
+    <app-selector-servicios
+      (servicioAgregado)="onServicioAgregado($event)">
+    </app-selector-servicios>
+  </div>
+
+</div>
+
+<!-- Loading Overlay -->
+<div *ngIf="isLoading" class="loading-overlay">
+  <div class="loading-content">
+    <i class="fas fa-spinner fa-spin fa-3x"></i>
+    <p>Procesando venta...</p>
+  </div>
+</div>

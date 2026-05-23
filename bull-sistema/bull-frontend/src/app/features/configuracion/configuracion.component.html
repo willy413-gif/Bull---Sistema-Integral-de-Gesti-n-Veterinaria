@@ -1,0 +1,302 @@
+<div class="configuracion-container">
+  <!-- Header de Configuración -->
+  <div class="config-header">
+    <div class="header-content">
+      <div class="config-icon">
+        <i class="fas fa-cog"></i>
+      </div>
+      <div class="config-info">
+        <h1>Configuración del Sistema</h1>
+        <p>Gestiona las configuraciones de seguridad y preferencias del sistema</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs de Navegación -->
+  <div class="config-tabs">
+    <button class="tab-button" 
+            [class.active]="activeTab === 'seguridad'" 
+            (click)="setActiveTab('seguridad')">
+      <i class="fas fa-shield-alt"></i>
+      Seguridad
+    </button>
+    <button class="tab-button" 
+            [class.active]="activeTab === 'sistema'" 
+            (click)="setActiveTab('sistema')">
+      <i class="fas fa-server"></i>
+      Sistema
+    </button>
+    <button class="tab-button" 
+            [class.active]="activeTab === 'notificaciones'" 
+            (click)="setActiveTab('notificaciones')">
+      <i class="fas fa-bell"></i>
+      Notificaciones
+    </button>
+    <button class="tab-button" 
+            [class.active]="activeTab === 'respaldos'" 
+            (click)="setActiveTab('respaldos')">
+      <i class="fas fa-database"></i>
+      Respaldos
+    </button>
+  </div>
+
+  <!-- Contenido de las Tabs -->
+  <div class="config-content">
+    
+    <!-- Tab Seguridad -->
+    <div class="tab-content" [class.active]="activeTab === 'seguridad'">
+      <div class="content-section">
+        <div class="section-header">
+          <h2><i class="fas fa-shield-alt"></i> Configuración de Seguridad</h2>
+        </div>
+        
+        <div class="security-options">
+          <div class="security-item">
+            <div class="security-info">
+              <h3><i class="fas fa-key"></i> Cambiar Contraseña</h3>
+              <p>Actualiza tu contraseña para mantener tu cuenta segura</p>
+            </div>
+            <button class="security-btn" (click)="changePassword()">
+              Cambiar Contraseña
+            </button>
+          </div>
+          
+          <div class="security-item">
+            <div class="security-info">
+              <h3><i class="fas fa-mobile-alt"></i> Autenticación de Dos Factores</h3>
+              <p>Agrega una capa extra de seguridad a tu cuenta</p>
+            </div>
+            <div class="toggle-switch">
+              <input type="checkbox" 
+                     id="twoFactor" 
+                     [(ngModel)]="securitySettings.twoFactorEnabled">
+              <label for="twoFactor" class="switch"></label>
+            </div>
+          </div>
+          
+          <div class="security-item">
+            <div class="security-info">
+              <h3><i class="fas fa-history"></i> Historial de Sesiones</h3>
+              <p>Revisa las últimas sesiones en tu cuenta</p>
+            </div>
+            <button class="security-btn" (click)="viewSessionHistory()">
+              Ver Historial
+            </button>
+          </div>
+
+          <div class="security-item">
+            <div class="security-info">
+              <h3><i class="fas fa-clock"></i> Tiempo de Sesión</h3>
+              <p>Configura el tiempo máximo de inactividad antes de cerrar sesión automáticamente</p>
+            </div>
+            <select [(ngModel)]="securitySettings.sessionTimeout" class="form-control">
+              <option value="15">15 minutos</option>
+              <option value="30">30 minutos</option>
+              <option value="60">1 hora</option>
+              <option value="120">2 horas</option>
+              <option value="240">4 horas</option>
+            </select>
+          </div>
+
+          <div class="security-item">
+            <div class="security-info">
+              <h3><i class="fas fa-user-lock"></i> Intentos de Inicio de Sesión</h3>
+              <p>Máximo número de intentos fallidos antes de bloquear la cuenta</p>
+            </div>
+            <select [(ngModel)]="securitySettings.maxLoginAttempts" class="form-control">
+              <option value="3">3 intentos</option>
+              <option value="5">5 intentos</option>
+              <option value="10">10 intentos</option>
+            </select>
+          </div>
+        </div>
+        
+        <!-- Cambio de Contraseña Form -->
+        <div class="password-form" *ngIf="showPasswordForm">
+          <h3>Cambiar Contraseña</h3>
+          <div class="form-group">
+            <label>Contraseña Actual</label>
+            <input type="password" 
+                   [(ngModel)]="passwordForm.currentPassword" 
+                   class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Nueva Contraseña</label>
+            <input type="password" 
+                   [(ngModel)]="passwordForm.newPassword" 
+                   class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Confirmar Nueva Contraseña</label>
+            <input type="password" 
+                   [(ngModel)]="passwordForm.confirmPassword" 
+                   class="form-control">
+          </div>
+          <div class="form-actions">
+            <button class="btn-secondary" (click)="cancelPasswordChange()">Cancelar</button>
+            <button class="btn-primary" (click)="saveNewPassword()">Guardar Contraseña</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Sistema -->
+    <div class="tab-content" [class.active]="activeTab === 'sistema'">
+      <div class="content-section">
+        <div class="section-header">
+          <h2><i class="fas fa-server"></i> Configuración del Sistema</h2>
+        </div>
+        
+        <div class="system-options">
+          <div class="config-group">
+            <h3><i class="fas fa-language"></i> Idioma del Sistema</h3>
+            <select [(ngModel)]="systemSettings.language" class="form-control">
+              <option value="es">Español</option>
+              <option value="en">English</option>
+              <option value="pt">Português</option>
+            </select>
+          </div>
+
+          <div class="config-group">
+            <h3><i class="fas fa-clock"></i> Zona Horaria</h3>
+            <select [(ngModel)]="systemSettings.timezone" class="form-control">
+              <option value="America/Lima">Lima (UTC-5)</option>
+              <option value="America/Bogota">Bogotá (UTC-5)</option>
+              <option value="America/Santiago">Santiago (UTC-3)</option>
+              <option value="America/Buenos_Aires">Buenos Aires (UTC-3)</option>
+            </select>
+          </div>
+
+          <div class="config-group">
+            <h3><i class="fas fa-palette"></i> Tema del Sistema</h3>
+            <div class="theme-options">
+              <label class="theme-option">
+                <input type="radio" name="theme" value="light" [(ngModel)]="systemSettings.theme">
+                <div class="theme-preview light">
+                  <div class="theme-bar"></div>
+                  <div class="theme-content"></div>
+                </div>
+                <span>Claro</span>
+              </label>
+              <label class="theme-option">
+                <input type="radio" name="theme" value="dark" [(ngModel)]="systemSettings.theme">
+                <div class="theme-preview dark">
+                  <div class="theme-bar"></div>
+                  <div class="theme-content"></div>
+                </div>
+                <span>Oscuro</span>
+              </label>
+              <label class="theme-option">
+                <input type="radio" name="theme" value="auto" [(ngModel)]="systemSettings.theme">
+                <div class="theme-preview auto">
+                  <div class="theme-bar"></div>
+                  <div class="theme-content"></div>
+                </div>
+                <span>Automático</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Notificaciones -->
+    <div class="tab-content" [class.active]="activeTab === 'notificaciones'">
+      <div class="content-section">
+        <div class="section-header">
+          <h2><i class="fas fa-bell"></i> Configuración de Notificaciones</h2>
+        </div>
+        
+        <div class="notification-options">
+          <div class="notification-item">
+            <div class="notification-info">
+              <h3><i class="fas fa-envelope"></i> Notificaciones por Email</h3>
+              <p>Recibir notificaciones importantes por correo electrónico</p>
+            </div>
+            <div class="toggle-switch">
+              <input type="checkbox" id="emailNotif" [(ngModel)]="notificationSettings.emailEnabled">
+              <label for="emailNotif" class="switch"></label>
+            </div>
+          </div>
+
+          <div class="notification-item">
+            <div class="notification-info">
+              <h3><i class="fas fa-calendar-check"></i> Recordatorios de Citas</h3>
+              <p>Notificaciones automáticas para citas próximas</p>
+            </div>
+            <div class="toggle-switch">
+              <input type="checkbox" id="appointmentReminders" [(ngModel)]="notificationSettings.appointmentReminders">
+              <label for="appointmentReminders" class="switch"></label>
+            </div>
+          </div>
+
+          <div class="notification-item">
+            <div class="notification-info">
+              <h3><i class="fas fa-exclamation-triangle"></i> Alertas de Stock Bajo</h3>
+              <p>Notificaciones cuando el inventario esté por agotarse</p>
+            </div>
+            <div class="toggle-switch">
+              <input type="checkbox" id="lowStockAlerts" [(ngModel)]="notificationSettings.lowStockAlerts">
+              <label for="lowStockAlerts" class="switch"></label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Respaldos -->
+    <div class="tab-content" [class.active]="activeTab === 'respaldos'">
+      <div class="content-section">
+        <div class="section-header">
+          <h2><i class="fas fa-database"></i> Respaldos del Sistema</h2>
+        </div>
+        
+        <div class="backup-options">
+          <div class="backup-item">
+            <div class="backup-info">
+              <h3><i class="fas fa-download"></i> Crear Respaldo Manual</h3>
+              <p>Genera un respaldo completo de la base de datos</p>
+            </div>
+            <button class="backup-btn" (click)="createBackup()">
+              <i class="fas fa-download"></i>
+              Crear Respaldo
+            </button>
+          </div>
+
+          <div class="backup-item">
+            <div class="backup-info">
+              <h3><i class="fas fa-clock"></i> Respaldos Automáticos</h3>
+              <p>Configura la frecuencia de respaldos automáticos</p>
+            </div>
+            <select [(ngModel)]="backupSettings.autoBackupFrequency" class="form-control">
+              <option value="daily">Diario</option>
+              <option value="weekly">Semanal</option>
+              <option value="monthly">Mensual</option>
+              <option value="disabled">Deshabilitado</option>
+            </select>
+          </div>
+
+          <div class="backup-item">
+            <div class="backup-info">
+              <h3><i class="fas fa-history"></i> Historial de Respaldos</h3>
+              <p>Ver y gestionar respaldos anteriores</p>
+            </div>
+            <button class="backup-btn" (click)="viewBackupHistory()">
+              <i class="fas fa-list"></i>
+              Ver Historial
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Botón para guardar configuraciones -->
+  <div class="save-config">
+    <button class="btn-save" (click)="saveAllSettings()">
+      <i class="fas fa-save"></i>
+      Guardar Configuraciones
+    </button>
+  </div>
+</div>

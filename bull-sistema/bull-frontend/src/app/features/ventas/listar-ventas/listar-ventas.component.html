@@ -1,0 +1,259 @@
+<div class="ventas-container">
+  <!-- Header Principal -->
+  <div class="main-header">
+    <div class="header-content">
+      <div class="header-left">
+        <div class="header-icon">
+          <i class="fas fa-shopping-cart"></i>
+        </div>
+        <div class="header-info">
+          <h1>Gestión de Ventas</h1>
+          <p>Administra las ventas del sistema</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" (click)="nuevaVenta()">
+          <i class="fas fa-plus"></i>
+          Nueva Venta
+        </button>
+        <button class="btn btn-secondary" (click)="actualizarDatos()" [disabled]="loading">
+          <i class="fas fa-sync-alt" [class.fa-spin]="loading"></i>
+          Recargar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de Ventas -->
+  <div class="list-section">
+    <div class="section-header">
+      <h2>
+        <i class="fas fa-list"></i>
+        Lista de Ventas
+      </h2>
+      <div class="count-badge">
+        <i class="fas fa-shopping-cart"></i>
+        {{ totalFiltradas }} de {{ totalVentas }} ventas
+      </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filters-simple">
+      <select [(ngModel)]="filtroEstado" (change)="onFiltroChange()" class="filter-select">
+        <option *ngFor="let estado of estadosDisponibles" [value]="estado.value">
+          {{ estado.label }}
+        </option>
+      </select>
+
+      <select [(ngModel)]="filtroTipoComprobante" (change)="onFiltroChange()" class="filter-select">
+        <option *ngFor="let tipo of tiposComprobanteDisponibles" [value]="tipo.value">
+          {{ tipo.label }}
+        </option>
+      </select>
+
+      <select [(ngModel)]="filtroFacturacion" (change)="onFiltroChange()" class="filter-select">
+        <option *ngFor="let facturacion of estadosFacturacionDisponibles" [value]="facturacion.value">
+          {{ facturacion.label }}
+        </option>
+      </select>
+
+      <div class="search-simple">
+        <i class="fas fa-search"></i>
+        <input
+          type="text"
+          placeholder="Buscar por cliente, encargado, serie o número..."
+          [(ngModel)]="searchTerm"
+          (input)="onSearchChange()">
+      </div>
+
+      <div class="filter-actions" *ngIf="hayFiltrosActivos()">
+        <button
+          class="btn-clear-filters"
+          (click)="limpiarFiltros()"
+          title="Limpiar todos los filtros"
+        >
+          <i class="fas fa-filter-circle-xmark"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Filters Section -->
+    <div class="active-filters-section" *ngIf="hayFiltrosActivos()">
+      <div class="active-filters-list">
+        <span
+          *ngFor="let filtro of getFiltrosActivos()"
+          class="filter-tag"
+        >
+          <i class="fas fa-tag"></i>
+          {{ filtro }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loading" class="loading-container">
+      <div class="loading-spinner">
+        <i class="fas fa-spinner fa-spin"></i>
+      </div>
+      <p>Cargando ventas...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loading && ventasFiltradas.length === 0" class="empty-state">
+      <div class="empty-icon">
+        <i class="fas fa-shopping-cart"></i>
+      </div>
+      <h3>No se encontraron ventas</h3>
+      <p>No hay ventas que coincidan con los filtros aplicados</p>
+      <button class="btn btn-primary" (click)="limpiarFiltros()" *ngIf="hayFiltrosActivos()">
+        <i class="fas fa-filter"></i>
+        Limpiar Filtros
+      </button>
+    </div>
+
+    <!-- Tabla de Ventas -->
+    <div *ngIf="!loading && ventasFiltradas.length > 0" class="table-wrapper">
+      <div class="scroll-indicator">
+        <i class="fas fa-arrows-alt-h"></i>
+        Desplázate horizontalmente para ver más columnas
+      </div>
+      <div class="table-container">
+        <table class="simple-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Comprobante</th>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th>Encargado</th>
+            <th>Items</th>
+            <th>Total</th>
+            <th>Estado</th>
+            <th>Facturación</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let venta of ventasPaginadas">
+            <td>{{ venta.id }}</td>
+
+            <td>
+              <div class="comprobante-info">
+                <div class="comprobante-tipo">
+                  <span class="badge" [ngClass]="venta.tipoComprobante === 'Boleta' ? 'badge-info' : 'badge-warning'">
+                    <i class="fas" [ngClass]="venta.tipoComprobante === 'Boleta' ? 'fa-receipt' : 'fa-file-invoice'"></i>
+                    {{ venta.tipoComprobante }}
+                  </span>
+                </div>
+                <div class="comprobante-numero">
+                  {{ venta.serie }}-{{ venta.numero }}
+                </div>
+              </div>
+            </td>
+
+            <td>
+              <div class="fecha-info">
+                <div class="fecha-dia">
+                  <i class="fas fa-calendar-alt"></i>
+                  {{ venta.fechaRegistro | date:'dd/MM/yyyy' }}
+                </div>
+              </div>
+            </td>
+
+            <td>
+              <div class="cliente-info">
+                <div class="cliente-avatar">
+                  <i class="fas" [ngClass]="obtenerNombreCliente(venta) === 'Venta Rápida' ? 'fa-bolt' : 'fa-user'"></i>
+                </div>
+                <div class="cliente-details">
+                  <div class="cliente-name" [ngClass]="{'venta-rapida': obtenerNombreCliente(venta) === 'Venta Rápida'}">{{ obtenerNombreCliente(venta) }}</div>
+                </div>
+              </div>
+            </td>
+
+            <td>
+              <div class="encargado-info">
+                <div class="encargado-avatar">
+                  <i class="fas fa-user-tie"></i>
+                </div>
+                <div class="encargado-details">
+                  <div class="encargado-name">{{ venta.encargadoNombre }}</div>
+                </div>
+              </div>
+            </td>
+
+            <td>
+              <div class="items-info">
+                <div class="item-row" *ngIf="venta.productos > 0">
+                  <i class="fas fa-box"></i>
+                  <span>{{ venta.productos }} productos</span>
+                </div>
+                <div class="item-row" *ngIf="venta.servicios > 0">
+                  <i class="fas fa-concierge-bell"></i>
+                  <span>{{ venta.servicios }} servicios</span>
+                </div>
+              </div>
+            </td>
+
+            <td>
+              <div class="precio-info">
+                <span class="precio-amount">S/ {{ venta.precioTotal | number:'1.2-2' }}</span>
+              </div>
+            </td>
+
+            <td>
+              <span class="badge estado-badge"
+                    [ngClass]="{
+                      'badge-warning': venta.estado === 'pendiente',
+                      'badge-success': venta.estado === 'atendida',
+                      'badge-danger': venta.estado === 'cancelada'
+                    }">
+                <i class="fas"
+                   [ngClass]="{
+                     'fa-clock': venta.estado === 'pendiente',
+                     'fa-check-circle': venta.estado === 'atendida',
+                     'fa-times-circle': venta.estado === 'cancelada'
+                   }"></i>
+                {{ venta.estado | titlecase }}
+              </span>
+            </td>
+
+            <td>
+              <span class="badge facturacion-badge"
+                    [ngClass]="{
+                      'badge-secondary': venta.facturacion === 'No Emitido',
+                      'badge-info': venta.facturacion === 'Emitido - Pendiente Envio',
+                      'badge-warning': venta.facturacion === 'Enviado - Esperando Rpta',
+                      'badge-success': venta.facturacion === 'Aceptado',
+                      'badge-danger': venta.facturacion === 'Rechazado'
+                    }">
+                <i class="fas fa-file-invoice"></i>
+                {{ venta.facturacion }}
+              </span>
+            </td>
+
+            <td>
+              <div class="actions-group">
+                <button
+                  class="action-btn view-btn"
+                  (click)="verDetalle(venta)"
+                  title="Ver detalles">
+                  <i class="fas fa-eye"></i>
+                </button>
+                <button
+                  class="action-btn pdf-btn"
+                  (click)="imprimirComprobante(venta)"
+                  title="Previsualizar comprobante">
+                  <i class="fa fa-print"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+

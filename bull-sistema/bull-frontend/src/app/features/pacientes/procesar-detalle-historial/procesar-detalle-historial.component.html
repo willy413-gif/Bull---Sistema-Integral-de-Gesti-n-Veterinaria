@@ -1,0 +1,455 @@
+<div class="procesar-detalle-container">
+  <!-- Header Principal -->
+  <div class="detalle-header">
+    <div class="header-content">
+      <div class="header-left">
+        <div class="header-icon">
+          <i class="fas fa-file-medical-alt"></i>
+        </div>
+        <div class="header-info">
+          <h1>Procesar Detalle de Historial</h1>
+          <p *ngIf="detalle">Detalle ID: <strong>{{ detalleId }}</strong></p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary" (click)="volverAlHistorial()">
+          <i class="fas fa-arrow-left"></i>
+          Volver al Historial
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Información del Detalle -->
+  <div class="detalle-info-section" *ngIf="detalle">
+    <div class="info-card">
+      <div class="card-header">
+        <h3><i class="fas fa-info-circle"></i> Información del Detalle</h3>
+      </div>
+      <div class="card-content">
+        <div class="info-grid">
+          <div class="info-item">
+            <label>ID del Detalle:</label>
+            {{ detalle.id }}
+          </div>
+          <div class="info-item">
+            <label>Fecha:</label>
+            <span class="date-value">
+              <i class="fas fa-calendar-alt"></i>
+              {{ detalle.fecha | date:'dd/MM/yyyy' }}
+            </span>
+          </div>
+          <div class="info-item">
+            <label>Tipo de Servicio:</label>
+            <span class="service-name">{{ detalle.cita.tipoCita.tipo || 'No especificado' }}</span>
+          </div>
+          <div class="info-item">
+            <label>Nombre del Servicio:</label>
+            <span class="service-name">{{ detalle.cita.tipoCita.nombre || 'No especificado' }}</span>
+          </div>
+          <div class="info-item">
+            <label>Estado de la Cita:</label>
+            <span class="badge" [ngClass]="{
+              'badge-success': detalle.cita.estado === 'atendida',
+              'badge-warning': detalle.cita.estado === 'programada',
+              'badge-danger': detalle.cita.estado === 'cancelada'
+            }">
+              {{ detalle.cita.estado | titlecase }}
+            </span>
+          </div>
+          <div class="info-item" *ngIf="detalle.cita?.encargado">
+            <label>Encargado:</label>
+            <span class="encargado-info">
+              {{ detalle.cita.encargado!.nombre }}
+              <small>({{ detalle.cita.encargado!.dni }})</small>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sección de Diagnóstico -->
+  <div class="diagnostico-section">
+    <div class="section-card">
+      <div class="card-header">
+        <h3>
+          <i class="fas fa-stethoscope"></i>
+          {{ detalle && detalle.diagnostico ? 'Diagnóstico' : 'Agregar Diagnóstico' }}
+          <span class="optional-label" *ngIf="!diagnosticoObligatorio">(Opcional)</span>
+        </h3>
+      </div>
+
+      <!-- Diagnóstico existente (Solo lectura) -->
+      <div class="card-content" *ngIf="detalle?.diagnostico && !editandoDiagnostico">
+        <div class="diagnostico-existente">
+          <div class="diagnostico-item">
+            <h4><i class="fas fa-thermometer-half"></i> Síntomas</h4>
+            <p class="sintomas-text">{{ detalle.diagnostico!.sintomas }}</p>
+          </div>
+          <div class="diagnostico-item">
+            <h4><i class="fas fa-diagnoses"></i> Diagnóstico</h4>
+            <p class="diagnostico-text">{{ detalle.diagnostico!.diagnostico }}</p>
+          </div>
+          <div class="diagnostico-actions">
+            <button type="button" class="btn btn-primary" (click)="editarDiagnostico()">
+              <i class="fas fa-edit"></i>
+              Editar Diagnóstico
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulario de diagnóstico (Crear nuevo o Editar existente) -->
+      <div class="card-content" *ngIf="!detalle?.diagnostico || editandoDiagnostico">
+        <form [formGroup]="diagnosticoForm" (ngSubmit)="guardarDiagnostico()" class="diagnostico-form">
+          <div class="form-section-header" *ngIf="editandoDiagnostico">
+            <h4>
+              <i class="fas fa-edit"></i>
+              Editando Diagnóstico
+            </h4>
+          </div>
+
+          <div class="form-group">
+            <label for="sintomas">
+              <i class="fas fa-thermometer-half"></i>
+              Síntomas
+              <span class="required" *ngIf="diagnosticoObligatorio">*</span>
+              <span class="optional-label" *ngIf="!diagnosticoObligatorio">(Opcional)</span>
+            </label>
+            <textarea
+              id="sintomas"
+              formControlName="sintomas"
+              rows="3"
+              placeholder="Describa los síntomas observados..."
+              class="form-control"
+              [class.is-invalid]="sintomas?.invalid && sintomas?.touched">
+            </textarea>
+            <div class="invalid-feedback" *ngIf="sintomas?.invalid && sintomas?.touched">
+              {{ diagnosticoObligatorio ? 'Los síntomas son obligatorios' : 'Campo requerido' }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="diagnostico">
+              <i class="fas fa-diagnoses"></i>
+              Diagnóstico
+              <span class="required" *ngIf="diagnosticoObligatorio">*</span>
+              <span class="optional-label" *ngIf="!diagnosticoObligatorio">(Opcional)</span>
+            </label>
+            <textarea
+              id="diagnostico"
+              formControlName="diagnostico"
+              rows="3"
+              placeholder="Escriba el diagnóstico médico..."
+              class="form-control"
+              [class.is-invalid]="diagnosticoTexto?.invalid && diagnosticoTexto?.touched">
+            </textarea>
+            <div class="invalid-feedback" *ngIf="diagnosticoTexto?.invalid && diagnosticoTexto?.touched">
+              {{ diagnosticoObligatorio ? 'El diagnóstico es obligatorio' : 'Campo requerido' }}
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" [disabled]="diagnosticoObligatorio && diagnosticoForm.invalid">
+              <i class="fas fa-save"></i>
+              {{ editandoDiagnostico ? 'Actualizar' : 'Guardar' }} Diagnóstico
+            </button>
+            <button type="button" class="btn btn-secondary" *ngIf="editandoDiagnostico" (click)="cancelarEdicionDiagnostico()">
+              <i class="fas fa-times"></i>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Separador entre secciones -->
+  <div class="section-separator">
+    <div class="separator-line"></div>
+    <div class="separator-text">
+      <i class="fas fa-chevron-down"></i>
+    </div>
+    <div class="separator-line"></div>
+  </div>
+
+  <!-- Sección de Tratamientos (Solo disponible si hay diagnóstico) -->
+  <div class="tratamientos-section" *ngIf="detalle && detalle.diagnostico">
+    <div class="section-card">
+      <div class="card-header">
+        <h3>
+          <i class="fas fa-pills"></i>
+          Tratamientos
+          <span class="count-badge" *ngIf="detalle.tratamientos">
+            {{ detalle.tratamientos!.length }} registrado(s)
+          </span>
+        </h3>
+      </div>
+
+      <!-- Tratamientos existentes -->
+      <div class="card-content" *ngIf="detalle.tratamientos && detalle.tratamientos.length > 0">
+        <div class="tratamientos-existentes">
+          <div class="tratamiento-item" *ngFor="let tratamiento of detalle.tratamientos">
+            <div class="tratamiento-header">
+              <h4>
+                <i class="fas fa-pills"></i>
+                {{ tratamiento.nombre }}
+                <span class="badge" [ngClass]="obtenerClaseEstadoTratamiento(tratamiento.estado)">
+                  {{ tratamiento.estado | titlecase }}
+                </span>
+              </h4>
+            </div>
+            <p class="tratamiento-descripcion">{{ tratamiento.descripcion }}</p>
+            <div class="tratamiento-dates">
+              <span class="date-item">
+                <i class="fas fa-play-circle"></i>
+                Inicio: {{ tratamiento.fechaInicio | date:'dd/MM/yyyy' }}
+              </span>
+              <span class="date-item">
+                <i class="fas fa-stop-circle"></i>
+                Fin: {{ tratamiento.fechaFin | date:'dd/MM/yyyy' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulario de nuevo tratamiento -->
+      <div class="card-content">
+        <div class="form-section-header">
+          <h4><i class="fas fa-plus-circle"></i> Agregar Nuevo Tratamiento</h4>
+        </div>
+
+        <form [formGroup]="tratamientoForm" (ngSubmit)="agregarTratamiento()" class="tratamiento-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="nombreTratamiento">
+                <i class="fas fa-pills"></i>
+                Nombre del Tratamiento <span class="required">*</span>
+              </label>
+              <input
+                type="text"
+                id="nombreTratamiento"
+                formControlName="nombre"
+                placeholder="Ej: Antibióticos, Fisioterapia..."
+                class="form-control"
+                [class.is-invalid]="nombreTratamiento?.invalid && nombreTratamiento?.touched">
+              <div class="invalid-feedback" *ngIf="nombreTratamiento?.invalid && nombreTratamiento?.touched">
+                El nombre del tratamiento es obligatorio
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="fechaInicioTratamiento">
+                <i class="fas fa-calendar-plus"></i>
+                Fecha de Inicio <span class="required">*</span>
+              </label>
+              <input
+                type="date"
+                id="fechaInicioTratamiento"
+                formControlName="fechaInicio"
+                class="form-control"
+                [class.is-invalid]="fechaInicio?.invalid && fechaInicio?.touched">
+              <div class="invalid-feedback" *ngIf="fechaInicio?.invalid && fechaInicio?.touched">
+                La fecha de inicio es obligatoria
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="fechaFinTratamiento">
+                <i class="fas fa-calendar-check"></i>
+                Fecha de Finalización <span class="required">*</span>
+              </label>
+              <input
+                type="date"
+                id="fechaFinTratamiento"
+                formControlName="fechaFin"
+                class="form-control"
+                [class.is-invalid]="fechaFin?.invalid && fechaFin?.touched">
+              <div class="invalid-feedback" *ngIf="fechaFin?.invalid && fechaFin?.touched">
+                La fecha de finalización es obligatoria
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="descripcionTratamiento">
+              <i class="fas fa-file-alt"></i>
+              Descripción del Tratamiento <span class="required">*</span>
+            </label>
+            <textarea
+              id="descripcionTratamiento"
+              formControlName="descripcion"
+              rows="4"
+              placeholder="Describa el tratamiento, dosis, frecuencia, instrucciones especiales..."
+              class="form-control"
+              [class.is-invalid]="descripcionTratamiento?.invalid && descripcionTratamiento?.touched">
+            </textarea>
+            <div class="invalid-feedback" *ngIf="descripcionTratamiento?.invalid && descripcionTratamiento?.touched">
+              La descripción del tratamiento es obligatoria
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" [disabled]="tratamientoForm.invalid">
+              <i class="fas fa-plus"></i>
+              Agregar Tratamiento
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="tratamientoForm.reset()">
+              <i class="fas fa-times"></i>
+              Limpiar Formulario
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mensaje informativo cuando no hay diagnóstico y es requerido para tratamientos -->
+  <div class="info-message-section" *ngIf="detalle && !detalle.diagnostico && esServicioClinico()">
+    <div class="info-message-card">
+      <div class="info-message-content">
+        <div class="info-icon">
+          <i class="fas fa-info-circle"></i>
+        </div>
+        <div class="info-text">
+          <h4>Diagnóstico Requerido</h4>
+          <p>Para agregar tratamientos en servicios clínicos, primero debe completar el diagnóstico del paciente.</p>
+          <small>Los tratamientos se basarán en el diagnóstico realizado.</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Separador final -->
+  <div class="section-separator" *ngIf="puedeProcesamarDetalle">
+    <div class="separator-line"></div>
+    <div class="separator-text">
+      <i class="fas fa-check-circle"></i>
+    </div>
+    <div class="separator-line"></div>
+  </div>
+
+  <!-- Sección Final: Procesar Detalle -->
+  <div class="detalle-final-section" *ngIf="puedeProcesamarDetalle">
+    <div class="section-card">
+      <div class="card-header">
+        <h3>
+          <i class="fas fa-clipboard-check"></i>
+          Finalizar Proceso del Detalle
+          <span class="status-badge" [ngClass]="{
+            'badge-success': detalleCompleto,
+            'badge-warning': !detalleCompleto
+          }">
+            {{ detalleCompleto ? 'Listo para procesar' : (esServicioClinico() ? 'Requiere tratamientos' : 'Requiere información adicional') }}
+          </span>
+        </h3>
+      </div>
+
+      <!-- Resumen del estado -->
+      <div class="card-content">
+        <div class="proceso-resumen">
+          <h4><i class="fas fa-list-check"></i> Resumen del Proceso</h4>
+          <div class="resumen-items">
+            <div class="resumen-item completed">
+              <i class="fas fa-check-circle"></i>
+              <span>Diagnóstico completado</span>
+            </div>
+            <div class="resumen-item" [ngClass]="{
+              'completed': !esServicioClinico() || (detalle.tratamientos && detalle.tratamientos.length > 0),
+              'pending': esServicioClinico() && (!detalle.tratamientos || detalle.tratamientos.length === 0)
+            }">
+              <i class="fas" [ngClass]="{
+                'fa-check-circle': !esServicioClinico() || (detalle.tratamientos && detalle.tratamientos.length > 0),
+                'fa-clock': esServicioClinico() && (!detalle.tratamientos || detalle.tratamientos.length === 0)
+              }"></i>
+              <span>
+                Tratamientos: {{ detalle.tratamientos?.length || 0 }} registrado(s)
+                <small *ngIf="!esServicioClinico()"> (Opcional para servicios de tipo {{ detalle.cita.tipoCita.tipo }})</small>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Formulario final -->
+        <form [formGroup]="detalleForm" (ngSubmit)="procesarDetalleHistorial()" class="detalle-final-form">
+          <div class="form-section-header">
+            <h4>
+              <i class="fas fa-prescription-bottle-alt"></i>
+              Información Final del Tratamiento
+            </h4>
+          </div>
+
+          <div class="form-group">
+            <label for="receta">
+              <i class="fas fa-pills"></i>
+              Receta Médica
+              <span class="required" *ngIf="recetaObligatoria">*</span>
+              <span class="optional-label" *ngIf="!recetaObligatoria">(Opcional)</span>
+              <span class="badge badge-info" *ngIf="detalle?.receta && receta?.value">
+                <i class="fas fa-check"></i> Receta guardada
+              </span>
+            </label>
+            <textarea
+              id="receta"
+              formControlName="receta"
+              rows="4"
+              [placeholder]="recetaObligatoria ? 'Escriba la receta médica con medicamentos, dosis y frecuencia...' : 'Escriba observaciones o recomendaciones adicionales (opcional)...'"
+              class="form-control"
+              [class.is-invalid]="receta?.invalid && receta?.touched">
+            </textarea>
+            <div class="invalid-feedback" *ngIf="receta?.invalid && receta?.touched">
+              {{ recetaObligatoria ? 'La receta médica es obligatoria para servicios clínicos' : 'Campo requerido' }}
+            </div>
+          </div>
+
+
+
+          <!-- Advertencia si faltan requisitos -->
+          <div class="warning-message" *ngIf="!detalleCompleto">
+            <div class="warning-content">
+              <i class="fas fa-exclamation-triangle"></i>
+              <div class="warning-text">
+                <h5>Atención</h5>
+                <p *ngIf="esServicioClinico()">
+                  Para servicios clínicos se requiere agregar al menos un tratamiento antes de finalizar el proceso.
+                </p>
+                <p *ngIf="!esServicioClinico()">
+                  Completa la información necesaria para finalizar el proceso.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions-final">
+            <button
+              type="submit"
+              class="btn btn-success btn-large"
+              [disabled]="detalleForm.invalid || procesandoDetalle">
+              <i class="fas fa-check-double" *ngIf="!procesandoDetalle"></i>
+              <i class="fas fa-spinner fa-spin" *ngIf="procesandoDetalle"></i>
+              {{ procesandoDetalle ? 'Procesando...' : 'Finalizar y Cerrar Detalle' }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="volverAlHistorial()"
+              [disabled]="procesandoDetalle">
+              <i class="fas fa-arrow-left"></i>
+              Volver Sin Procesar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Estado de carga -->
+  <div class="loading-container" *ngIf="!detalle">
+    <div class="loading-content">
+      <i class="fas fa-spinner fa-spin"></i>
+      <p>Cargando información del detalle...</p>
+    </div>
+  </div>
+</div>

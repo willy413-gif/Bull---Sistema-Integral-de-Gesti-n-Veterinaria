@@ -1,0 +1,244 @@
+<div class="servicios-container">
+  <!-- Header de Servicios -->
+  <div class="servicios-header">
+    <div class="header-content">
+      <div class="header-icon-title">
+        <div class="header-icon">
+          <i class="fas fa-concierge-bell"></i>
+        </div>
+        <div class="header-info">
+          <h1>Gestión de Servicios</h1>
+          <p>Administra los servicios ofrecidos por el sistema</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <!-- Botones de acción -->
+        <div class="action-buttons">
+          <button class="btn-primary" (click)="agregarServicio()">
+            <i class="fas fa-plus"></i>
+            Nuevo Servicio
+          </button>
+          <button class="btn-secondary" (click)="actualizarServicios()" [disabled]="loading">
+            <span *ngIf="loading" class="spinner-small"></span>
+            <i *ngIf="!loading" class="fas fa-sync-alt" [class.fa-spin]="loading"></i>
+            {{ loading ? 'Actualizando...' : 'Actualizar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido de Servicios -->
+  <div class="servicios-content">
+    <div class="content-section">
+      <div class="section-header">
+        <div class="section-title">
+          <h2><i class="fas fa-list"></i> Lista de Servicios</h2>
+            <!-- Conteo en esquina superior derecha -->
+          <div class="table-header-info">
+            <span class="results-count">
+              <i class="fas fa-concierge-bell"></i>
+              {{ totalServiciosFiltrados }} de {{ totalServicios }} servicios
+            </span>
+          </div>
+        </div>
+
+        <!-- Controles de filtros en cabecera de tabla -->
+        <div class="table-filters">
+          <!-- Filtro de estado -->
+          <div class="filter-group">
+            <select class="filter-select"
+                    [(ngModel)]="estadoFiltro"
+                    (change)="onEstadoFiltroChange()">
+              <option *ngFor="let estado of estadosDisponibles"
+                      [value]="estado.value">
+                {{ estado.label }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Filtro de tipo -->
+          <div class="filter-group">
+            <select class="filter-select"
+                    [(ngModel)]="tipoFiltro"
+                    (change)="onTipoFiltroChange()">
+              <option *ngFor="let tipo of tiposDisponibles"
+                      [value]="tipo.value">
+                {{ tipo.label }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Búsqueda -->
+          <div class="search-box-table">
+            <i class="fas fa-search"></i>
+            <input type="text"
+                   placeholder="Buscar servicios..."
+                   [(ngModel)]="searchTerm"
+                   (input)="filtrarServicios()"
+                   (keydown.escape)="limpiarBusqueda()">
+            <button *ngIf="tieneBusquedaActiva"
+                    class="clear-search-btn"
+                    (click)="limpiarBusqueda()"
+                    title="Limpiar búsqueda">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+
+          <!-- Botón para limpiar todos los filtros (al final) -->
+          <button *ngIf="tieneFiltroActivo"
+                  class="btn-clear-filters"
+                  (click)="limpiarTodosFiltros()"
+                  title="Limpiar todos los filtros">
+            <i class="fas fa-filter-circle-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Etiquetas de filtros activos -->
+        <div class="active-filters" *ngIf="tieneFiltroActivo">
+          <span class="filter-tag" *ngIf="tieneEstadoFiltroActivo">
+            <i class="fas fa-filter"></i>
+            Estado: {{ getEstadoLabel(estadoFiltro) }}
+          </span>
+          <span class="filter-tag" *ngIf="tieneTipoFiltroActivo">
+            <i class="fas fa-filter"></i>
+            Tipo: {{ getTipoLabel(tipoFiltro) }}
+          </span>
+          <span class="filter-tag" *ngIf="tieneBusquedaActiva">
+            <i class="fas fa-search"></i>
+            "{{ searchTerm }}"
+          </span>
+        </div>
+      </div>
+
+      <!-- Spinner de carga -->
+      <div *ngIf="loading" class="loading-container">
+        <div class="loading-spinner">
+          <i class="fas fa-spinner fa-spin"></i>
+        </div>
+        <p>Cargando servicios...</p>
+      </div>
+
+      <!-- Tabla de Servicios -->
+      <div class="table-container" *ngIf="!loading && servicios.length > 0; else noDataTemplate">
+        <table class="servicios-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Código</th>
+              <th>Información del Servicio</th>
+              <th>Tipo</th>
+              <th>Precio</th>
+              <th>Estado</th>
+              <th>Fecha Creación</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let servicio of serviciosFiltrados"
+                class="servicio-row"
+                [ngClass]="'row-' + servicio.estado.toLowerCase()">
+              <td class="id-cell">
+                <span class="service-id">{{ servicio.id }}</span>
+              </td>
+              <td class="codigo-cell">
+                <span class="service-code">{{ servicio.codigo }}</span>
+              </td>
+              <td class="service-cell">
+                <div class="service-info">
+                  <div class="service-avatar">
+                    <i class="fas fa-concierge-bell"></i>
+                  </div>
+                  <div class="service-details">
+                    <div class="service-name" [innerHTML]="destacarTermino(servicio.nombre)"></div>
+                    <div class="service-description" [innerHTML]="destacarTermino(servicio.descripcion)"></div>
+                  </div>
+                </div>
+              </td>
+              <td class="tipo-cell">
+                <span class="tipo-badge" [ngClass]="'tipo-' + servicio.tipo.toLowerCase()">
+                  <i class="fas" [ngClass]="getTipoIcon(servicio.tipo)"></i>
+                  {{ servicio.tipo }}
+                </span>
+              </td>
+              <td class="precio-cell">
+                <span class="price-value">
+                  {{ servicio.precio | currency:'S/. ':'symbol':'1.2-2' }}
+                </span>
+              </td>
+              <td class="estado-cell">
+                <span class="status-badge" [ngClass]="'status-' + servicio.estado.toLowerCase()">
+                  <i class="fas fa-circle status-indicator"></i>
+                  {{ servicio.estado }}
+                </span>
+              </td>
+              <td class="date-cell">
+                <span class="creation-date">
+                  {{ servicio.fechaCreacion | date:'dd/MM/yyyy' }}
+                </span>
+              </td>
+              <td class="actions-cell">
+                <div class="action-buttons">
+                  <button class="btn-action btn-edit"
+                          title="Editar servicio"
+                          (click)="editarServicio(servicio)"
+                          [disabled]="isEditLoading(servicio.id)">
+                    <span *ngIf="isEditLoading(servicio.id)" class="spinner-small"></span>
+                    <i *ngIf="!isEditLoading(servicio.id)" class="fas fa-edit"></i>
+                  </button>
+                  <button class="btn-action btn-toggle"
+                          [title]="servicio.estado === EstadoServicio.ACTIVO ? 'Desactivar servicio' : 'Activar servicio'"
+                          (click)="toggleEstadoServicio(servicio)"
+                          [disabled]="isToggleLoading(servicio.id)">
+                    <span *ngIf="isToggleLoading(servicio.id)" class="spinner-small"></span>
+                    <i *ngIf="!isToggleLoading(servicio.id)" class="fas"
+                       [ngClass]="servicio.estado === EstadoServicio.ACTIVO ? 'fa-pause' : 'fa-play'"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Template cuando no hay datos -->
+      <ng-template #noDataTemplate>
+        <div class="no-data-container" *ngIf="!loading">
+          <!-- Sin resultados de búsqueda -->
+          <div *ngIf="tieneFiltroActivo" class="no-results">
+            <div class="no-data-icon">
+              <i class="fas fa-search-minus"></i>
+            </div>
+            <h3>No se encontraron servicios</h3>
+            <p>No hay servicios que coincidan con los filtros aplicados</p>
+            <div class="search-suggestions">
+              <p class="suggestion-text">Intenta:</p>
+              <ul class="suggestion-list">
+                <li><i class="fas fa-chevron-right"></i> Verificar la ortografía</li>
+                <li><i class="fas fa-chevron-right"></i> Usar términos más generales</li>
+                <li><i class="fas fa-chevron-right"></i> Cambiar los filtros aplicados</li>
+              </ul>
+            </div>
+            <button class="btn-secondary" (click)="limpiarTodosFiltros()">
+              <i class="fas fa-filter-circle-xmark"></i>
+              Limpiar filtros
+            </button>
+          </div>
+
+          <!-- Sin servicios en el sistema -->
+          <div *ngIf="!tieneFiltroActivo" class="no-services">
+            <div class="no-data-icon">
+              <i class="fas fa-concierge-bell"></i>
+            </div>
+            <h3>No hay servicios registrados</h3>
+            <p>Comienza agregando el primer servicio al sistema</p>
+            <button class="btn-primary" (click)="agregarServicio()">
+              <i class="fas fa-plus"></i>
+              Crear primer servicio
+            </button>
+          </div>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>

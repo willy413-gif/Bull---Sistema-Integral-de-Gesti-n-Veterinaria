@@ -1,0 +1,403 @@
+<div class="historial-container">
+  <!-- Header Principal -->
+  <div class="historial-header">
+    <div class="header-content">
+      <div class="header-left">
+        <div class="header-icon">
+          <i class="fas fa-file-medical"></i>
+        </div>
+        <div class="header-info" *ngIf="historial">
+          <h1>Historial Médico</h1>
+          <p>Paciente: <strong>{{ historial.paciente.nombre }}</strong></p>
+          <div class="historial-badge">
+            <i class="fas fa-barcode"></i>
+            Código: {{ historial.codigo }}
+          </div>
+        </div>
+        <div class="header-info" *ngIf="!historial && !loading">
+          <h1>Historial Médico</h1>
+          <p>Cargando información del paciente...</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary" (click)="volverALista()">
+          <i class="fas fa-arrow-left"></i>
+          Volver a Lista
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Información General del Historial -->
+  <div class="historial-info-section" *ngIf="historial && !loading">
+    <div class="info-card">
+      <div class="card-header">
+        <h3><i class="fas fa-info-circle"></i> Información General</h3>
+      </div>
+      <div class="card-content">
+        <div class="info-grid">
+          <div class="info-item">
+            <label>Código del Historial:</label>
+            <span>{{ historial.codigo }}</span>
+          </div>
+          <div class="info-item">
+            <label>Fecha de Creación:</label>
+            <span class="date-value">
+              <i class="fas fa-calendar-plus"></i>
+              {{ historial.fechaCreacion | date:'dd/MM/yyyy' }}
+            </span>
+          </div>
+          <div class="info-item">
+            <label>Estado del Paciente:</label>
+            <span class="badge" [ngClass]="{'badge-success': historial.paciente.estado === 'activo', 'badge-danger': historial.paciente.estado === 'baja'}">
+              <i class="fas" [ngClass]="{'fa-check-circle': historial.paciente.estado === 'activo', 'fa-times-circle': historial.paciente.estado === 'baja'}"></i>
+              {{ historial.paciente.estado | titlecase }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sección de Tratamientos Vigentes -->
+  <div class="tratamientos-section" *ngIf="historial && !loading">
+    <div class="section-header">
+      <h2>
+        <i class="fas fa-pills"></i>
+        Tratamientos Vigentes
+      </h2>
+      <div class="count-badge">
+        <i class="fas fa-heartbeat"></i>
+        {{ totalTratamientos }} tratamiento(s)
+        <span *ngIf="totalPagesTratamientos > 1" class="pagination-indicator">
+          • Página {{ currentPageTratamientos }} de {{ totalPagesTratamientos }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Estado vacío de tratamientos -->
+    <div class="empty-state" *ngIf="!tratamientoVigentes || tratamientoVigentes.length === 0">
+      <div class="empty-icon">
+        <i class="fas fa-prescription-bottle"></i>
+      </div>
+      <h3>No hay tratamientos vigentes</h3>
+      <p>No se encontraron tratamientos activos para este paciente.</p>
+    </div>
+
+    <!-- Lista de tratamientos vigentes -->
+    <div class="tratamientos-grid" *ngIf="tratamientoVigentes && tratamientoVigentes.length > 0">
+      <div class="tratamiento-card" *ngFor="let tratamiento of tratamientosPaginados; trackBy: trackByTratamientoId">
+        <div class="tratamiento-header">
+          <div class="tratamiento-info">
+            <h4 class="tratamiento-nombre">
+              <i class="fas fa-capsules"></i>
+              {{ tratamiento.nombre }}
+            </h4>
+            <span class="tratamiento-id">ID: {{ tratamiento.id }}</span>
+          </div>
+          <div class="tratamiento-estado">
+            <span class="badge badge-success">
+              <i class="fas fa-play-circle"></i>
+              En Progreso
+            </span>
+          </div>
+        </div>
+
+        <div class="tratamiento-content">
+          <div class="tratamiento-section">
+            <h5><i class="fas fa-file-alt"></i> Descripción</h5>
+            <p class="tratamiento-descripcion">{{ tratamiento.descripcion }}</p>
+          </div>
+
+          <div class="tratamiento-dates">
+            <div class="date-item">
+              <label><i class="fas fa-calendar-plus"></i> Fecha Inicio:</label>
+              <span>{{ tratamiento.fechaInicio | date:'dd/MM/yyyy' }}</span>
+            </div>
+            <div class="date-item">
+              <label><i class="fas fa-calendar-check"></i> Fecha Fin:</label>
+              <span>{{ tratamiento.fechaFin | date:'dd/MM/yyyy' }}</span>
+            </div>
+          </div>
+
+          <div class="tratamiento-section" *ngIf="tratamiento.idDetalleHistorial.diagnostico">
+            <h5><i class="fas fa-diagnoses"></i> Diagnóstico Relacionado</h5>
+            <div class="diagnostico-info">
+              <div class="diagnostico-item">
+                <strong>Síntomas:</strong>
+                <p>{{ tratamiento.idDetalleHistorial.diagnostico.sintomas }}</p>
+              </div>
+              <div class="diagnostico-item">
+                <strong>Diagnóstico:</strong>
+                <p>{{ tratamiento.idDetalleHistorial.diagnostico.diagnostico }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tratamiento-actions">
+          <button
+            class="action-btn complete-btn"
+            (click)="finalizarTratamiento(tratamiento)"
+            title="Finalizar tratamiento">
+            <i class="fas fa-check"></i>
+          </button>
+          <button
+            class="action-btn cancel-btn"
+            (click)="cancelarTratamiento(tratamiento)"
+            title="Cancelar tratamiento">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Paginación de Tratamientos -->
+    <div class="pagination-section" *ngIf="tratamientoVigentes && tratamientoVigentes.length > 0 && totalPagesTratamientos > 1">
+      <div class="pagination-info">
+        <span class="pagination-text">
+          Mostrando {{ (currentPageTratamientos - 1) * itemsPerPageTratamientos + 1 }} -
+          {{ Math.min(currentPageTratamientos * itemsPerPageTratamientos, totalTratamientos) }} de {{ totalTratamientos }} tratamiento(s)
+        </span>
+      </div>
+
+      <div class="pagination-controls">
+        <button
+          class="pagination-btn"
+          [disabled]="currentPageTratamientos === 1"
+          (click)="previousPageTratamientos()"
+          title="Página anterior">
+          <i class="fas fa-chevron-left"></i>
+        </button>
+
+        <button
+          *ngFor="let page of getPagesTratamientos()"
+          class="pagination-btn"
+          [class.active]="page === currentPageTratamientos"
+          (click)="goToPageTratamientos(page)">
+          {{ page }}
+        </button>
+
+        <button
+          class="pagination-btn"
+          [disabled]="currentPageTratamientos === totalPagesTratamientos"
+          (click)="nextPageTratamientos()"
+          title="Página siguiente">
+          <i class="fas fa-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de Detalles del Historial -->
+  <div class="detalles-section" *ngIf="historial && !loading">
+    <div class="section-header">
+      <h2>
+        <i class="fas fa-list-alt"></i>
+        Detalles del Historial
+      </h2>
+      <div class="count-badge">
+        <i class="fas fa-file-alt"></i>
+        {{ totalFiltrados }} de {{ totalDetalles }} registro(s)
+      </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filters-section" *ngIf="detalles.length > 0">
+      <div class="filters-row">
+        <div class="search-container">
+          <div class="search-input-group">
+            <i class="fas fa-search"></i>
+            <input
+              type="text"
+              [(ngModel)]="searchTerm"
+              (input)="onSearchChange()"
+              placeholder="Buscar por tipo de cita, encargado, receta o ID..."
+              class="search-input">
+            <button
+              *ngIf="searchTerm"
+              class="clear-search-btn"
+              (click)="searchTerm = ''; onSearchChange()"
+              title="Limpiar búsqueda">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-container">
+          <select [(ngModel)]="filtroEstado" (change)="onFiltroChange()" class="filter-select">
+            <option *ngFor="let estado of estadosDisponibles" [value]="estado.value">
+              {{ estado.label }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-actions" *ngIf="hayFiltrosActivos()">
+          <button class="clear-filters-btn" (click)="limpiarFiltros()" title="Limpiar todos los filtros">
+            <i class="fas fa-filter"></i>
+            Limpiar filtros
+          </button>
+        </div>
+      </div>
+
+      <!-- Filtros activos -->
+      <div class="active-filters" *ngIf="hayFiltrosActivos()">
+        <span class="active-filters-label">Filtros activos:</span>
+        <span class="filter-tag" *ngFor="let filtro of getFiltrosActivos()">
+          {{ filtro }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Estado vacío -->
+    <div class="empty-state" *ngIf="detalles.length === 0">
+      <div class="empty-icon">
+        <i class="fas fa-file-plus"></i>
+      </div>
+      <h3>No hay detalles registrados</h3>
+      <p>Aún no se han registrado detalles médicos para este historial.</p>
+    </div>
+
+    <!-- Estado sin resultados de filtro -->
+    <div class="empty-state" *ngIf="detalles.length > 0 && detallesFiltrados.length === 0">
+      <div class="empty-icon">
+        <i class="fas fa-search"></i>
+      </div>
+      <h3>No se encontraron resultados</h3>
+      <p>No hay detalles que coincidan con los filtros aplicados.</p>
+      <button class="btn btn-secondary" (click)="limpiarFiltros()">
+        <i class="fas fa-filter"></i>
+        Limpiar filtros
+      </button>
+    </div>
+
+    <!-- Lista de detalles -->
+    <div class="detalles-grid" *ngIf="detallesFiltrados.length > 0">
+      <div class="detalle-card" *ngFor="let detalle of detallesPaginados; trackBy: trackByDetalleId">
+        <div class="detalle-header">
+          <div class="detalle-fecha">
+            <i class="fas fa-calendar-alt"></i>
+            {{ detalle.fecha | date:'dd/MM/yyyy' }}
+          </div>
+          <div class="detalle-info">
+            <span class="detalle-id">ID: {{ detalle.id }}</span>
+            <span class="cita-id">Cita #{{ detalle.cita.id }}</span>
+          </div>
+        </div>
+
+        <div class="detalle-content">
+          <div class="detalle-section">
+            <h4><i class="fas fa-stethoscope"></i> Tipo de Cita</h4>
+            <p class="servicio-info">
+              <span class="servicio-nombre">{{ detalle.cita.tipoCita.nombre }}</span>
+              <span class="estado-cita" [ngClass]="{
+                'badge-success': detalle.cita.estado === 'atendida',
+                'badge-warning': detalle.cita.estado === 'programada',
+                'badge-danger': detalle.cita.estado === 'cancelada'
+              }">
+                {{ detalle.cita.estado | titlecase }}
+              </span>
+            </p>
+          </div>
+
+          <div class="detalle-section" *ngIf="detalle.cita.encargado">
+            <h4><i class="fas fa-user-md"></i> Encargado</h4>
+            <p class="encargado-info">
+              <span class="encargado-nombre">{{ detalle.cita.encargado.nombre }}</span>
+              <span class="encargado-dni">DNI: {{ detalle.cita.encargado.dni }}</span>
+            </p>
+          </div>
+
+          <div class="detalle-section" *ngIf="!detalle.cita.encargado">
+            <h4><i class="fas fa-user-times"></i> Sin Encargado</h4>
+            <p class="sin-encargado">No se asignó encargado para esta cita</p>
+          </div>
+
+          <div class="detalle-section" *ngIf="detalle.receta">
+            <h4><i class="fas fa-prescription"></i> Receta</h4>
+            <p class="receta-text">{{ detalle.receta }}</p>
+          </div>
+
+          <div class="detalle-section" *ngIf="!detalle.receta">
+            <h4><i class="fas fa-info-circle"></i> Información</h4>
+            <p class="info-text">No se registró información médica adicional para esta cita</p>
+          </div>
+        </div>
+
+        <div class="detalle-actions">
+          <button class="action-btn edit-btn" (click)="editarDetalle(detalle)" title="Editar detalle">
+            <i class="fas fa-edit"></i>
+          </button>
+          <button 
+            *ngIf="puedeGenerarPDF(detalle)"
+            class="action-btn pdf-btn" 
+            (click)="previsualizarCitaPDF(detalle)" 
+            title="Ver ficha médica">
+            <i class="fas fa-file-pdf"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Paginación -->
+    <div class="pagination-section" *ngIf="detallesFiltrados.length > 0 && totalPages > 1">
+      <div class="pagination-info">
+        <span class="pagination-text">
+          Mostrando {{ (currentPage - 1) * itemsPerPage + 1 }} -
+          {{ Math.min(currentPage * itemsPerPage, totalFiltrados) }} de {{ totalFiltrados }} registros
+        </span>
+      </div>
+
+      <div class="pagination-controls">
+        <button
+          class="pagination-btn"
+          [disabled]="currentPage === 1"
+          (click)="previousPage()"
+          title="Página anterior">
+          <i class="fas fa-chevron-left"></i>
+        </button>
+
+        <button
+          *ngFor="let page of getPages()"
+          class="pagination-btn"
+          [class.active]="page === currentPage"
+          (click)="goToPage(page)">
+          {{ page }}
+        </button>
+
+        <button
+          class="pagination-btn"
+          [disabled]="currentPage === totalPages"
+          (click)="nextPage()"
+          title="Página siguiente">
+          <i class="fas fa-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Estado de carga -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="loading-content">
+      <i class="fas fa-spinner fa-spin"></i>
+      <p>Cargando historial médico...</p>
+    </div>
+  </div>
+
+  <!-- Estado cuando no hay historial -->
+  <div class="no-historial-container" *ngIf="!loading && !historial">
+    <div class="no-historial-content">
+      <div class="no-historial-icon">
+        <i class="fas fa-file-medical-alt"></i>
+      </div>
+      <h2>No hay historial médico</h2>
+      <p>Este paciente aún no tiene un historial médico creado.</p>
+      <div class="no-historial-actions">
+        <button class="btn btn-secondary" (click)="volverALista()">
+          <i class="fas fa-arrow-left"></i>
+          Volver a Lista
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

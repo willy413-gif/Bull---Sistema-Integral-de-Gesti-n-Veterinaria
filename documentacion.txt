@@ -1,0 +1,15 @@
+para prueba: tener instalado openssl
+# 1. Generar clave privada RSA de 2048 bits
+openssl genrsa -out private.key 2048
+# 2. Generar certificado auto-firmado válido por 365 días
+openssl req -new -x509 -key private.key -out certificate.crt -days 365
+# 3. Crear archivo PFX con contraseña
+openssl pkcs12 -export -out certificate.pfx -inkey private.key -in certificate.crt -password pass:123456
+ 
+ 
+paquetes necesarios:
+@xmldom/xmldom: navegador para analizar XML
+xml-crypto: para firmas XML
+@gaam/pkcs12: para extraer cert y key pfx
+axios: para peticiones HTTP
+yazl:para crear archivos ZIP

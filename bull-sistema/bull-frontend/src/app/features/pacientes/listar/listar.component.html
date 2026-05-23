@@ -1,0 +1,212 @@
+<div class="pacientes-container">
+  <!-- Header Principal -->
+  <div class="main-header">
+    <div class="header-content">
+      <div class="header-left">
+        <div class="header-icon">
+          <i class="fas fa-paw"></i>
+        </div>
+        <div class="header-info">
+          <h1>Gestión de Pacientes</h1>
+          <p>Administra las mascotas registradas en el sistema</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary" (click)="actualizarDatos()" [disabled]="loading">
+          <i class="fas fa-sync-alt" [class.fa-spin]="loading"></i>
+          Actualizar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de Pacientes -->
+  <div class="list-section">
+    <div class="section-header">
+      <h2>
+        <i class="fas fa-list"></i>
+        Lista de Pacientes
+      </h2>
+      <div class="count-badge">
+        <i class="fas fa-paw"></i>
+        {{ totalFiltrados }} de {{ totalPacientes }} pacientes
+      </div>
+    </div>
+
+    <!-- Filtros simples -->
+    <div class="filters-simple">
+      <select [(ngModel)]="filtroEstado" (change)="onFiltroChange()" class="filter-select">
+        <option *ngFor="let estado of estadosDisponibles" [value]="estado.value">
+          {{ estado.label }}
+        </option>
+      </select>
+
+      <div class="search-simple">
+        <i class="fas fa-search"></i>
+        <input
+          type="text"
+          placeholder="Buscar pacientes..."
+          [(ngModel)]="searchTerm"
+          (input)="onSearchChange()">
+      </div>
+
+      <div class="filter-actions" *ngIf="hayFiltrosActivos()">
+        <button
+          class="btn-clear-filters"
+          (click)="limpiarFiltros()"
+          title="Limpiar todos los filtros"
+        >
+        <i class="fas fa-filter-circle-xmark"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Filters Section -->
+    <div class="active-filters-section" *ngIf="hayFiltrosActivos()">
+      <div class="active-filters-list">
+        <span
+          *ngFor="let filtro of getFiltrosActivos()"
+          class="filter-tag"
+        >
+          <i class="fas fa-tag"></i>
+          {{ filtro }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loading" class="loading-container">
+      <p>Cargando pacientes...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loading && pacientesFiltrados.length === 0" class="empty-state">
+      <p>No se encontraron pacientes</p>
+    </div>
+
+    <!-- Tabla Simple -->
+    <div *ngIf="!loading && pacientesFiltrados.length > 0" class="table-wrapper">
+      <div class="scroll-indicator">
+        <i class="fas fa-arrows-alt-h"></i>
+        Desplázate horizontalmente para ver más columnas
+      </div>
+      <div class="table-container">
+        <table class="simple-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Paciente</th>
+              <th>Dueño</th>
+              <th>Raza / Tipo</th>
+              <th>Sexo</th>
+              <th>Estado</th>
+              <th>Historial</th>
+              <th>Fecha</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let paciente of pacientesPaginados">
+              <td>{{ paciente.id }}</td>
+
+              <!-- Paciente Info -->
+              <td>
+                <div class="user-info">
+                  <div class="user-avatar animal-avatar">
+                    <i class="fas fa-paw"></i>
+                  </div>
+                  <div class="user-details">
+                    <div class="user-name">{{ paciente.nombre }}</div>
+                    <div class="user-role">{{ paciente.codigo }}</div>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Dueño -->
+              <td>
+                <div class="owner-info" *ngIf="paciente.dueno">
+                  <div class="owner-name">
+                    <i class="fas fa-user"></i>
+                    {{ paciente.dueno.nombre }}
+                  </div>
+                </div>
+                <div *ngIf="!paciente.dueno" class="no-owner">
+                  <i class="fas fa-minus-circle"></i>
+                  Sin dueño asignado
+                </div>
+              </td>
+
+              <!-- Raza / Tipo -->
+              <td>
+                <div class="breed-type-sex">
+                  <div class="breed-line">{{ paciente.animal?.nombre || '—' }}</div>
+                  <div class="type-sex-line">
+                    <span class="type">{{ paciente.animal?.tipoAnimal?.nombre || '—' }}</span>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Sexo -->
+              <td>
+                <div class="sexo-info">
+                  <span class="badge badge-compact" [ngClass]="paciente.sexo === 'Macho' ? 'badge-macho' : 'badge-hembra'">
+                    <i class="fas" [ngClass]="paciente.sexo === 'Macho' ? 'fa-mars' : 'fa-venus'"></i>
+                    {{ paciente.sexo || '—' }}
+                  </span>
+                </div>
+              </td>
+
+              <!-- Estado -->
+              <td>
+                <div class="status-cell">
+                  <span class="badge" [ngClass]="paciente.estado === 'activo' ? 'badge-success' : 'badge-danger'">
+                    <i class="fas" [ngClass]="paciente.estado === 'activo' ? 'fa-check-circle' : 'fa-times-circle'"></i>
+                    {{ paciente.estado | titlecase }}
+                  </span>
+                </div>
+              </td>
+
+              <!-- Historial -->
+              <td>
+                <div class="historial-cell">
+                  <span *ngIf="esHistorialObjeto(paciente.historial)" class="historial-created">
+                    <i class="fas fa-file-medical"></i>
+                    {{ getCodigoHistorial(paciente.historial) }}
+                  </span>
+                  <span *ngIf="paciente.historial === null" class="historial-pending">
+                    <i class="fas fa-file-plus"></i>
+                    Sin asignar
+                  </span>
+                </div>
+              </td>
+
+              <!-- Fecha Registro -->
+              <td>
+                <div class="date-info">
+                  <i class="fas fa-calendar"></i>
+                  {{ paciente.fechaRegistro | date:'dd/MM/yyyy' }}
+                </div>
+              </td>
+
+              <!-- Acciones -->
+              <td>
+                <button class="action-btn edit-btn" (click)="editarPaciente(paciente)" title="Editar">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="action-btn medical-btn" (click)="verHistorialMedico(paciente)" title="Historial médico">
+                  <i class="fas fa-file-medical"></i>
+                </button>
+                <button 
+                  class="action-btn appointment-btn" 
+                  [class.disabled]="!puedeAgregarCita(paciente)"
+                  [disabled]="!puedeAgregarCita(paciente)"
+                  (click)="anadirCita(paciente)" 
+                  [title]="getTooltipCita(paciente)">
+                  <i class="fas fa-calendar-plus"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>

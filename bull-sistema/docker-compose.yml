@@ -1,0 +1,39 @@
+services:
+  # Backend NestJS
+  backend:
+    build:
+      context: ./bull-backend
+      dockerfile: Dockerfile
+    container_name: bull-backend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./bull-backend:/app
+      - /app/node_modules
+      - ../bull-infra/certs:/app/src/database/certs:ro
+    networks:
+      - bull-network
+    command: pnpm run start:dev
+
+  # Frontend Angular
+  frontend:
+    build:
+      context: ./bull-frontend
+      dockerfile: Dockerfile
+    container_name: bull-frontend
+    ports:
+      - "4200:4200"
+    volumes:
+      - ./bull-frontend:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+    depends_on:
+      - backend
+    networks:
+      - bull-network
+    command: ng serve --host 0.0.0.0 --port 4200
+
+networks:
+  bull-network:
+    driver: bridge

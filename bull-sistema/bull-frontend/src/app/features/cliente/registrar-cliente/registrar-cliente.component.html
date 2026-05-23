@@ -1,0 +1,209 @@
+<div class="registrar-cliente-container">
+  <!-- Header -->
+  <div class="registrar-header">
+    <div class="header-content">
+      <div class="header-icon">
+        <i class="fas fa-users"></i>
+      </div>
+      <div class="header-info">
+        <h1>Registrar Nuevo Cliente</h1>
+        <p>Completa la información del nuevo cliente de la clínica</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulario -->
+  <div class="form-content">
+    <form [formGroup]="clienteForm" (ngSubmit)="registrarCliente()" class="cliente-form">
+
+      <!-- Información General -->
+      <div class="form-section">
+        <h3><i class="fas fa-user"></i> Información General</h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="tipoCliente">Tipo de Cliente *</label>
+            <select id="tipoCliente"
+                    formControlName="tipoCliente"
+                    class="form-control"
+                    [class.is-invalid]="hasError('tipoCliente')">
+              <option value="">Seleccione...</option>
+              <option *ngFor="let option of tipoClienteOptions" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('tipoCliente')">
+              {{ getErrorMessage('tipoCliente') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="tipoDoc">Tipo de Documento *</label>
+            <select id="tipoDoc"
+                    formControlName="tipoDoc"
+                    class="form-control"
+                    [class.is-invalid]="hasError('tipoDoc')"
+                    [disabled]="true">
+              <option *ngFor="let option of tipoDocOptions" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('tipoDoc')">
+              {{ getErrorMessage('tipoDoc') }}
+            </div>
+            <small class="form-text text-muted">
+              Se asigna automáticamente según el tipo de cliente
+            </small>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="estado">Estado *</label>
+            <select id="estado"
+                    formControlName="estado"
+                    class="form-control"
+                    [class.is-invalid]="hasError('estado')">
+              <option value="">Seleccione...</option>
+              <option *ngFor="let option of estadoOptions" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('estado')">
+              {{ getErrorMessage('estado') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="docIdentidad">Documento de Identidad *</label>
+            <div class="input-group">
+              <input type="text"
+                     id="docIdentidad"
+                     formControlName="docIdentidad"
+                     class="form-control"
+                     [class.is-invalid]="hasError('docIdentidad')"
+                     [placeholder]="getPlaceholderDocumento()"
+                     [maxlength]="clienteForm.get('tipoDoc')?.value === tipoDoc.RUC ? 11 : 8">
+              <div class="input-group-append" *ngIf="consultandoDni || consultandoRuc">
+                <span class="input-group-text">
+                  <i class="fas fa-spinner fa-spin text-primary"></i>
+                </span>
+              </div>
+            </div>
+            <div class="invalid-feedback" *ngIf="hasError('docIdentidad')">
+              {{ getErrorMessage('docIdentidad') }}
+            </div>
+            <small class="form-text text-info" *ngIf="clienteForm.get('tipoDoc')?.value === tipoDoc.DNI && !consultandoDni && !consultandoRuc">
+              <i class="fas fa-info-circle"></i> Se consultará automáticamente al ingresar 8 dígitos
+            </small>
+            <small class="form-text text-info" *ngIf="clienteForm.get('tipoDoc')?.value === tipoDoc.RUC && !consultandoDni && !consultandoRuc">
+              <i class="fas fa-info-circle"></i> Se consultará automáticamente al ingresar 11 dígitos
+            </small>
+            <small class="form-text text-primary" *ngIf="consultandoDni">
+              <i class="fas fa-search"></i> Consultando DNI en RENIEC...
+            </small>
+            <small class="form-text text-primary" *ngIf="consultandoRuc">
+              <i class="fas fa-search"></i> Consultando RUC en SUNAT...
+            </small>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="nombre">Nombre Completo *</label>
+            <div class="input-group">
+              <input type="text"
+                     id="nombre"
+                     formControlName="nombre"
+                     class="form-control"
+                     [class.is-invalid]="hasError('nombre')"
+                     placeholder="Ingrese el nombre completo o consulte documento">
+              <div class="input-group-append" *ngIf="consultandoDni || consultandoRuc">
+                <span class="input-group-text">
+                  <i class="fas fa-spinner fa-spin text-primary"></i>
+                </span>
+              </div>
+            </div>
+            <div class="invalid-feedback" *ngIf="hasError('nombre')">
+              {{ getErrorMessage('nombre') }}
+            </div>
+            <small class="form-text text-success" *ngIf="nombreAutoLlenado && !consultandoDni && !consultandoRuc && clienteForm.get('tipoDoc')?.value === tipoDoc.DNI">
+              <i class="fas fa-check-circle"></i> Nombre obtenido automáticamente de RENIEC
+            </small>
+            <small class="form-text text-success" *ngIf="nombreAutoLlenado && !consultandoDni && !consultandoRuc && clienteForm.get('tipoDoc')?.value === tipoDoc.RUC">
+              <i class="fas fa-check-circle"></i> Nombre obtenido automáticamente de SUNAT
+            </small>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="telefono">Teléfono *</label>
+            <input type="tel"
+                   id="telefono"
+                   formControlName="telefono"
+                   class="form-control"
+                   [class.is-invalid]="hasError('telefono')"
+                   placeholder="987654321"
+                   maxlength="9">
+            <div class="invalid-feedback" *ngIf="hasError('telefono')">
+              {{ getErrorMessage('telefono') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="correo">Correo Electrónico *</label>
+            <input type="email"
+                   id="correo"
+                   formControlName="correo"
+                   class="form-control"
+                   [class.is-invalid]="hasError('correo')"
+                   placeholder="ejemplo@correo.com">
+            <div class="invalid-feedback" *ngIf="hasError('correo')">
+              {{ getErrorMessage('correo') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="direccion">Dirección *</label>
+            <div class="input-group">
+              <input type="text"
+                     id="direccion"
+                     formControlName="direccion"
+                     class="form-control"
+                     [class.is-invalid]="hasError('direccion')"
+                     placeholder="Ingrese la dirección completa o consulte RUC">
+              <div class="input-group-append" *ngIf="consultandoRuc">
+                <span class="input-group-text">
+                  <i class="fas fa-spinner fa-spin text-primary"></i>
+                </span>
+              </div>
+            </div>
+            <div class="invalid-feedback" *ngIf="hasError('direccion')">
+              {{ getErrorMessage('direccion') }}
+            </div>
+            <small class="form-text text-success" *ngIf="direccionAutoLlenada && !consultandoRuc && clienteForm.get('tipoDoc')?.value === tipoDoc.RUC">
+              <i class="fas fa-check-circle"></i> Dirección obtenida automáticamente de SUNAT
+            </small>
+          </div>
+        </div>
+      </div>
+
+
+
+      <!-- Botones -->
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" routerLink="/home/cliente/listar">
+          <i class="fas fa-times"></i> Cancelar
+        </button>
+        <button type="submit"
+                class="btn btn-primary"
+                [disabled]="clienteForm.invalid">
+          <i class="fas fa-save"></i> Registrar Cliente
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

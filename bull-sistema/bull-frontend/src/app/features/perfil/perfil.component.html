@@ -1,0 +1,167 @@
+<div class="perfil-container">
+  <!-- Header del Perfil -->
+  <div class="perfil-header">
+    <div class="header-content">
+      <div class="profile-avatar">
+        <div class="avatar-circle">
+          <i class="fas fa-user-md"></i>
+          <button class="change-photo-btn" (click)="changePhoto()">
+            <i class="fas fa-camera"></i>
+          </button>
+        </div>
+      </div>
+      <div class="profile-info">
+        <h1>{{ displayData.nombre }} {{ displayData.apellido }}</h1>
+        <p class="role">{{ displayData.cargo }}</p>
+        <p class="email">{{ displayData.user }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido del Perfil -->
+  <div class="profile-content" *ngIf="!loadingData; else loadingTemplate">
+    <div class="content-section">
+      <div class="section-header">
+        <h2><i class="fas fa-user"></i> Información del Empleado</h2>
+        <div class="action-buttons">
+          <button class="edit-btn"
+                  (click)="toggleEdit()"
+                  [class.editing]="isEditing"
+                  [disabled]="loading">
+            <i class="fas" [class.fa-edit]="!isEditing" [class.fa-save]="isEditing"></i>
+            {{ isEditing ? (loading ? 'Guardando...' : 'Guardar') : 'Editar' }}
+          </button>
+          <button class="cancel-btn"
+                  *ngIf="isEditing"
+                  (click)="cancelEdit()"
+                  [disabled]="loading">
+            <i class="fas fa-times"></i>
+            Cancelar
+          </button>
+        </div>
+      </div>          <form [formGroup]="perfilForm" class="form-grid">
+            <div class="form-group">
+              <label>Nombres *</label>
+              <input type="text"
+                     formControlName="nombre"
+                     class="form-control"
+                     [class.is-invalid]="hasError('nombre')">
+              <div class="invalid-feedback" *ngIf="hasError('nombre')">
+                {{ getErrorMessage('nombre') }}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Apellidos *</label>
+              <input type="text"
+                     formControlName="apellido"
+                     class="form-control"
+                     [class.is-invalid]="hasError('apellido')">
+              <div class="invalid-feedback" *ngIf="hasError('apellido')">
+                {{ getErrorMessage('apellido') }}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>DNI *</label>
+              <input type="text"
+                     formControlName="dni"
+                     class="form-control"
+                     placeholder="12345678"
+                     [class.is-invalid]="hasError('dni')">
+              <div class="invalid-feedback" *ngIf="hasError('dni')">
+                {{ getErrorMessage('dni') }}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Fecha de Nacimiento *</label>
+              <input type="date"
+                     formControlName="fechaNacimiento"
+                     class="form-control"
+                     [class.is-invalid]="hasError('fechaNacimiento')">
+              <div class="invalid-feedback" *ngIf="hasError('fechaNacimiento')">
+                {{ getErrorMessage('fechaNacimiento') }}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Teléfono *</label>
+              <input type="tel"
+                     formControlName="telefono"
+                     class="form-control"
+                     placeholder="+51 987654321"
+                     [class.is-invalid]="hasError('telefono')">
+              <div class="invalid-feedback" *ngIf="hasError('telefono')">
+                {{ getErrorMessage('telefono') }}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Sexo *</label>
+              <select formControlName="sexo"
+                      class="form-control"
+                      [class.is-invalid]="hasError('sexo')">
+                <option value="">Seleccione...</option>
+                <option *ngFor="let option of sexoOptions" [value]="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="hasError('sexo')">
+                {{ getErrorMessage('sexo') }}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Cargo</label>
+              <select formControlName="cargo"
+                      class="form-control"
+                      [class.is-invalid]="hasError('cargo')">
+                <option value="">Seleccione...</option>
+                <option *ngFor="let option of cargoOptions" [value]="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="hasError('cargo')">
+                {{ getErrorMessage('cargo') }}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Salario</label>
+              <div class="input-group">
+                <samp>S/ </samp>
+                <input type="number"
+                       formControlName="salario"
+                       class="form-control"
+                       step="0.01"
+                       readonly>
+              </div>
+            </div>
+          </form>
+
+      <div class="info-note">
+        <i class="fas fa-info-circle"></i>
+        <p>La información mostrada proviene de los datos registrados en el sistema. Solo algunos campos pueden ser editados.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Template de carga -->
+<ng-template #loadingTemplate>
+  <div class="loading-container">
+    <div class="loading-spinner" *ngIf="!loadError">
+      <i class="fas fa-spinner fa-spin"></i>
+    </div>
+    <div class="error-container" *ngIf="loadError">
+      <i class="fas fa-exclamation-triangle"></i>
+    </div>
+    <p *ngIf="!loadError">Cargando información del perfil...</p>
+    <p *ngIf="loadError">Error al cargar los datos del perfil</p>
+    <button *ngIf="loadError" class="retry-btn" (click)="retryLoad()">
+      <i class="fas fa-redo"></i>
+      Reintentar
+    </button>
+  </div>
+</ng-template>

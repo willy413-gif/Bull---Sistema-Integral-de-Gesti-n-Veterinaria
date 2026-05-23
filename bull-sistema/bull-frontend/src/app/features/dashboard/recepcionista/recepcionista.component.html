@@ -1,0 +1,264 @@
+<div class="dashboard-container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-content">
+      <div class="empleado-info" *ngIf="dashboardData && dashboardData.empleado">
+        <h1>{{dashboardData.empleado.nombre}} {{dashboardData.empleado.apellido}}</h1>
+        <span class="cargo">{{dashboardData.empleado.cargo}}</span>
+      </div>
+      
+      <!-- Botón de actualizar -->
+      <button class="btn-reload" (click)="cargarDashboard()" [disabled]="loading">
+        <i class="fas fa-sync" [class.spinning]="loading"></i>
+        <span *ngIf="loading">Cargando...</span>
+        <span *ngIf="!loading">Actualizar</span>
+      </button>
+    </div>
+    
+    <!-- Período actual -->
+    <div class="periodo-actual">
+      <span class="periodo-texto">
+        📅 Período: {{formatearFecha(fechaInicio)}} - {{formatearFecha(fechaFin)}}
+      </span>
+    </div>
+  </div>
+
+  <!-- Filtros de fecha -->
+  <div class="filtros-section">
+    <h3>Filtros de Período</h3>
+    <div class="filtros-fecha">
+      <div class="filtros-botones">
+        <button
+          class="btn-filtro"
+          [class.activo]="filtroActivo === 'hoy'"
+          (click)="aplicarFiltroFecha('hoy')">
+          Hoy
+        </button>
+        <button
+          class="btn-filtro"
+          [class.activo]="filtroActivo === '7dias'"
+          (click)="aplicarFiltroFecha('7dias')">
+          7 días
+        </button>
+        <button
+          class="btn-filtro"
+          [class.activo]="filtroActivo === 'mes'"
+          (click)="aplicarFiltroFecha('mes')">
+          Este mes
+        </button>
+        <button
+          class="btn-filtro"
+          [class.activo]="filtroActivo === 'personalizado'"
+          (click)="toggleFiltroPersonalizado()">
+          Personalizado
+        </button>
+      </div>
+      
+      <!-- Selector de fechas personalizado -->
+      <div class="fecha-personalizada" *ngIf="mostrarFiltroPersonalizado">
+        <div class="fecha-input-group">
+          <label for="fechaInicio">Desde:</label>
+          <input
+            id="fechaInicio"
+            type="date"
+            [(ngModel)]="fechaInicioStr"
+            (change)="onFechaChange()"
+            class="fecha-input">
+        </div>
+        <div class="fecha-input-group">
+          <label for="fechaFin">Hasta:</label>
+          <input
+            id="fechaFin"
+            type="date"
+            [(ngModel)]="fechaFinStr"
+            (change)="onFechaChange()"
+            class="fecha-input">
+        </div>
+        <button class="btn-aplicar" (click)="aplicarFiltroPersonalizado()">
+          Aplicar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading">
+    <div class="spinner"></div>
+    <p>Cargando dashboard...</p>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error && !loading" class="error">
+    <h3>Error al cargar datos</h3>
+    <p>{{error}}</p>
+    <button (click)="recargarDatos()" class="btn-retry">Reintentar</button>
+  </div>
+
+  <!-- Dashboard Content -->
+  <div *ngIf="!loading && !error && dashboardData" class="content">
+
+    <!-- Estadísticas -->
+    <div class="stats-grid">
+      <div class="stat-card ventas">
+        <h3>Ventas del Período</h3>
+        <div class="stat-number">{{dashboardData.totales.numeroVentas || 0}}</div>
+        <div class="stat-money">{{formatearMoneda(dashboardData.totales.ventas || 0)}}</div>
+      </div>
+
+      <div class="stat-card compras">
+        <h3>Compras Asignadas</h3>
+        <div class="stat-number">{{dashboardData.totales.numeroCompras || 0}}</div>
+        <div class="stat-money">{{formatearMoneda(dashboardData.totales.compras || 0)}}</div>
+      </div>
+
+      <div class="stat-card citas">
+        <h3>Citas del Período</h3>
+        <div class="stat-number">{{dashboardData.citasProgramadas.length || 0}}</div>
+        <div class="stat-label">Programadas</div>
+      </div>
+    </div>
+
+    <!-- Alertas -->
+    <div class="alertas-section">
+      <div class="alertas-header">
+        <h2>Sistema de Alertas por Proximidad</h2>
+
+        <!-- Leyenda de colores -->
+        <div class="leyenda-colores">
+          <div class="leyenda-item">
+            <div class="color-indicator critica"></div>
+            <span>Críticas (≤ 5 días)</span>
+          </div>
+          <div class="leyenda-item">
+            <div class="color-indicator proxima"></div>
+            <span>Próximas (6-10 días)</span>
+          </div>
+          <div class="leyenda-item">
+            <div class="color-indicator normal"></div>
+            <span>Normales (> 10 días)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="alertas-grid">
+        <!-- Citas -->
+        <div class="alertas-column">
+          <h3>📅 Próximas Citas</h3>
+
+          <!-- Citas Críticas -->
+          <div *ngIf="citasRojas.length > 0" class="alerta-group">
+            <h4 class="group-title critica">🔴 Críticas ({{citasRojas.length}})</h4>
+            <div *ngFor="let cita of citasRojas" class="alerta-item critica">
+              <div class="alerta-header">
+                <strong>Cita #{{cita.id}}</strong>
+                <span class="dias-badge">{{getDiasRestantesCita(cita)}} días</span>
+              </div>
+              <div class="alerta-details">
+                <p>📅 {{formatearFecha(cita.fechaProgramada)}}</p>
+                <p>🕐 {{formatearHora(cita.horaProgramada)}}</p>
+                <p>📊 {{cita.estado}}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Citas Próximas -->
+          <div *ngIf="citasAmarillas.length > 0" class="alerta-group">
+            <h4 class="group-title proxima">🟡 Próximas ({{citasAmarillas.length}})</h4>
+            <div *ngFor="let cita of citasAmarillas" class="alerta-item proxima">
+              <div class="alerta-header">
+                <strong>Cita #{{cita.id}}</strong>
+                <span class="dias-badge">{{getDiasRestantesCita(cita)}} días</span>
+              </div>
+              <div class="alerta-details">
+                <p>📅 {{formatearFecha(cita.fechaProgramada)}}</p>
+                <p>🕐 {{formatearHora(cita.horaProgramada)}}</p>
+                <p>📊 {{cita.estado}}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Citas Normales -->
+          <div *ngIf="citasVerdes.length > 0" class="alerta-group">
+            <h4 class="group-title normal">🟢 Normales ({{citasVerdes.length}})</h4>
+            <div *ngFor="let cita of citasVerdes" class="alerta-item normal">
+              <div class="alerta-header">
+                <strong>Cita #{{cita.id}}</strong>
+                <span class="dias-badge">{{getDiasRestantesCita(cita)}} días</span>
+              </div>
+              <div class="alerta-details">
+                <p>📅 {{formatearFecha(cita.fechaProgramada)}}</p>
+                <p>🕐 {{formatearHora(cita.horaProgramada)}}</p>
+                <p>📊 {{cita.estado}}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sin citas -->
+          <div *ngIf="dashboardData.citasProgramadas.length === 0" class="empty-state">
+            <p>📭 No hay citas programadas</p>
+          </div>
+        </div>
+
+        <!-- Compras -->
+        <div class="alertas-column">
+          <h3>🛒 Compras Asignadas</h3>
+
+          <!-- Compras Críticas -->
+          <div *ngIf="comprasRojas.length > 0" class="alerta-group">
+            <h4 class="group-title critica">🔴 Críticas ({{comprasRojas.length}})</h4>
+            <div *ngFor="let compra of comprasRojas" class="alerta-item critica">
+              <div class="alerta-header">
+                <strong>Orden #{{compra.orden.id}}</strong>
+                <span class="dias-badge">{{getDiasRestantesCompra(compra)}} días</span>
+              </div>
+              <div class="alerta-details">
+                <p>💰 {{formatearMoneda(compra.total)}}</p>
+                <p>📊 {{compra.estado}}</p>
+                <p>📅 Límite: {{formatearFecha(compra.orden.fechaLimite)}}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compras Próximas -->
+          <div *ngIf="comprasAmarillas.length > 0" class="alerta-group">
+            <h4 class="group-title proxima">🟡 Próximas ({{comprasAmarillas.length}})</h4>
+            <div *ngFor="let compra of comprasAmarillas" class="alerta-item proxima">
+              <div class="alerta-header">
+                <strong>Orden #{{compra.orden.id}}</strong>
+                <span class="dias-badge">{{getDiasRestantesCompra(compra)}} días</span>
+              </div>
+              <div class="alerta-details">
+                <p>💰 {{formatearMoneda(compra.total)}}</p>
+                <p>📊 {{compra.estado}}</p>
+                <p>📅 Límite: {{formatearFecha(compra.orden.fechaLimite)}}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compras Normales -->
+          <div *ngIf="comprasVerdes.length > 0" class="alerta-group">
+            <h4 class="group-title normal">🟢 Normales ({{comprasVerdes.length}})</h4>
+            <div *ngFor="let compra of comprasVerdes" class="alerta-item normal">
+              <div class="alerta-header">
+                <strong>Orden #{{compra.orden.id}}</strong>
+                <span class="dias-badge">{{getDiasRestantesCompra(compra)}} días</span>
+              </div>
+              <div class="alerta-details">
+                <p>💰 {{formatearMoneda(compra.total)}}</p>
+                <p>📊 {{compra.estado}}</p>
+                <p>📅 Límite: {{formatearFecha(compra.orden.fechaLimite)}}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sin compras -->
+          <div *ngIf="dashboardData.comprasAsignadas.length === 0" class="empty-state">
+            <p>📭 No hay compras asignadas</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

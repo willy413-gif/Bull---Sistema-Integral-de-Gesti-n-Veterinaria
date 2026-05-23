@@ -1,0 +1,32 @@
+[
+  {
+    "nombre": "Carlos",
+    "apellido": "Rodriguez",
+    "telefono": 987654321,
+    "dni": 12345678,
+    "sexo": "hombre",
+    "cargo": "gerente",
+    "salario": 5000,
+    "fechaNacimiento": "1985-03-15"
+  },
+  {
+    "nombre": "Ana",
+    "apellido": "Martinez",
+    "telefono": 987654322,
+    "dni": 87654321,
+    "sexo": "femenino",
+    "cargo": "recepcionista",
+    "salario": 3000,
+    "fechaNacimiento": "1990-07-22"
+  },
+  {
+    "nombre": "Luis",
+    "apellido": "Gomez",
+    "telefono": 987654323,
+    "dni": 11223344,
+    "sexo": "hombre",
+    "cargo": "recepcionista",
+    "salario": 2500,
+    "fechaNacimiento": "1988-11-30"
+  }
+]

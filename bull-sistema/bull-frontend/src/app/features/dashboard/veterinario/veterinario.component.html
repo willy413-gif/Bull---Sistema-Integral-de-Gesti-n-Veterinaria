@@ -1,0 +1,187 @@
+<div class="dashboard-container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-content">
+      <div class="empleado-info" *ngIf="dashboardData && dashboardData.empleado">
+        <h1>🩺 {{dashboardData.empleado.nombre}} {{dashboardData.empleado.apellido}}</h1>
+        <span class="cargo">{{dashboardData.empleado.cargo | titlecase}}</span>
+      </div>
+      
+      <!-- Botón de actualizar -->
+      <button class="btn-reload" (click)="cargarDashboard()" [disabled]="loading">
+        <i class="fas fa-sync" [class.spinning]="loading"></i>
+        <span *ngIf="loading">Cargando...</span>
+        <span *ngIf="!loading">Actualizar</span>
+      </button>
+    </div>
+    
+    <!-- Período actual -->
+    <div class="periodo-actual">
+      <span class="periodo-texto">
+        📅 Período: {{formatearFecha(fechaInicio)}} - {{formatearFecha(fechaFin)}}
+      </span>
+    </div>
+  </div>
+
+  <!-- Filtros de fecha -->
+  <div class="filtros-section">
+    <h3>Filtros de Período</h3>
+    <div class="filtros-fecha">
+      <div class="filtros-botones">
+        <button
+          class="btn-filtro"
+          [class.activo]="filtroActivo === 'hoy'"
+          (click)="aplicarFiltroFecha('hoy')">
+          Hoy
+        </button>
+        <button
+          class="btn-filtro"
+          [class.activo]="filtroActivo === '7dias'"
+          (click)="aplicarFiltroFecha('7dias')">
+          7 días
+        </button>
+        <button
+          class="btn-filtro"
+          [class.activo]="filtroActivo === 'mes'"
+          (click)="aplicarFiltroFecha('mes')">
+          Este mes
+        </button>
+        <button
+          class="btn-filtro"
+          [class.activo]="filtroActivo === 'personalizado'"
+          (click)="toggleFiltroPersonalizado()">
+          Personalizado
+        </button>
+      </div>
+      
+      <!-- Selector de fechas personalizado -->
+      <div class="fecha-personalizada" *ngIf="mostrarFiltroPersonalizado">
+        <div class="fecha-input-group">
+          <label for="fechaInicio">Desde:</label>
+          <input
+            id="fechaInicio"
+            type="date"
+            [(ngModel)]="fechaInicioStr"
+            class="fecha-input">
+        </div>
+        <div class="fecha-input-group">
+          <label for="fechaFin">Hasta:</label>
+          <input
+            id="fechaFin"
+            type="date"
+            [(ngModel)]="fechaFinStr"
+            class="fecha-input">
+        </div>
+        <button class="btn-aplicar" (click)="aplicarFiltroPersonalizado()">
+          Aplicar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading">
+    <div class="spinner"></div>
+    <p>Cargando dashboard veterinario...</p>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error && !loading" class="error">
+    <h3>Error al cargar datos</h3>
+    <p>{{error}}</p>
+    <button (click)="cargarDashboard()" class="btn-retry">Reintentar</button>
+  </div>
+
+  <!-- Dashboard Content -->
+  <div *ngIf="!loading && !error && dashboardData" class="content">
+
+    <!-- Estadísticas -->
+    <div class="stats-grid">
+      <div class="stat-card citas-atendidas">
+        <h3>Citas Atendidas</h3>
+        <div class="stat-number">{{dashboardData.totales.citasAtendidas || 0}}</div>
+        <div class="stat-label">En el período</div>
+      </div>
+
+      <div class="stat-card citas-programadas">
+        <h3>Citas Programadas</h3>
+        <div class="stat-number">{{dashboardData.totales.citasProgramadas || 0}}</div>
+        <div class="stat-label">Esperando atención</div>
+      </div>
+
+      <div class="stat-card tratamientos">
+        <h3>Tratamientos Activos</h3>
+        <div class="stat-number">{{dashboardData.totales.tratamientosActivos || 0}}</div>
+        <div class="stat-label">En progreso</div>
+      </div>
+    </div>
+
+    <!-- Secciones principales en columnas -->
+    <div class="alertas-section">
+      <div class="alertas-header">
+        <h2>Dashboard Veterinario</h2>
+      </div>
+
+      <div class="alertas-grid">
+        <!-- Columna de Citas Atendidas -->
+        <div class="alertas-column">
+          <h3>✅ Citas Atendidas por Ti</h3>
+          
+          <div *ngIf="dashboardData.citasAtendidas && dashboardData.citasAtendidas.length > 0" class="alerta-group">
+            <div *ngFor="let cita of dashboardData.citasAtendidas" class="alerta-item normal">
+              <div class="alerta-header">
+                <strong>Cita #{{cita.id}}</strong>
+                <span class="badge" [ngClass]="getEstadoBadgeClass(cita.estado)">
+                  {{cita.estado | titlecase}}
+                </span>
+              </div>
+              <div class="alerta-details">
+                <p>🏥 {{cita.servicio}}</p>
+                <p>📅 {{formatearFecha(cita.fechaProgramada)}}</p>
+                <p>🕐 {{formatearHora(cita.horaProgramada)}}</p>
+                <p *ngIf="cita.paciente">🐕 {{cita.paciente.nombre}} ({{cita.paciente.codigo}})</p>
+              </div>
+            </div>
+          </div>
+          
+          <div *ngIf="!dashboardData.citasAtendidas || dashboardData.citasAtendidas.length === 0" class="empty-state">
+            <p>📭 No has atendido citas en este período</p>
+          </div>
+        </div>
+
+        <!-- Columna de Tratamientos Activos -->
+        <div class="alertas-column">
+          <h3>💊 Tratamientos Activos</h3>
+          <p class="section-note">Tratamientos en progreso (independiente del filtro de fechas)</p>
+          
+          <div *ngIf="dashboardData.tratamientosActivos && dashboardData.tratamientosActivos.length > 0" class="alerta-group">
+            <div *ngFor="let tratamiento of dashboardData.tratamientosActivos" class="alerta-item proxima">
+              <div class="alerta-header">
+                <strong>{{tratamiento.nombre}}</strong>
+                <span class="estado-badge">En Progreso</span>
+              </div>
+              <div class="alerta-details">
+                <p *ngIf="tratamiento.paciente">� {{tratamiento.paciente.nombre}} ({{tratamiento.paciente.codigo}})</p>
+                <p *ngIf="tratamiento.fechaFin">📅 Límite: {{formatearFecha(tratamiento.fechaFin)}}</p>
+                <p *ngIf="!tratamiento.fechaFin">� Sin fecha límite</p>
+              </div>
+            </div>
+          </div>
+          
+          <div *ngIf="!dashboardData.tratamientosActivos || dashboardData.tratamientosActivos.length === 0" class="empty-state">
+            <p>📭 No tienes tratamientos activos</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sin datos -->
+  <div *ngIf="!loading && !error && !dashboardData" class="no-data">
+    <h3>Sin datos</h3>
+    <p>No se encontraron datos para mostrar</p>
+    <button (click)="cargarDashboard()" class="btn-reload">Cargar datos</button>
+  </div>
+
+</div>

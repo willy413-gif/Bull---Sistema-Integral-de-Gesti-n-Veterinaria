@@ -1,0 +1,702 @@
+<div class="productos-selector-container">
+
+  <!-- Header con Stats y Navegación -->
+  <div class="selector-header">
+
+    <div class="header-content">
+      <div class="header-info">
+        <h3><i class="fas fa-boxes"></i> Catálogo de Productos</h3>
+        <p>Selecciona productos para agregar a tu venta</p>
+      </div>
+
+      <div class="header-stats">
+        <div class="stat-card">
+          <div class="stat-number">{{ productos.length }}</div>
+          <div class="stat-label">Total</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">{{ productosFiltrados.length }}</div>
+          <div class="stat-label">Filtrados</div>
+        </div>
+        <div class="stat-card disponible">
+          <div class="stat-number">{{ getProductosDisponibles() }}</div>
+          <div class="stat-label">Disponibles</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtros y Búsqueda -->
+  <div class="filtros-section">
+    <div class="search-container">
+      <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input type="text"
+               placeholder="Buscar por nombre o código..."
+               [(ngModel)]="searchTerm"
+               (input)="onSearchChange($event)"
+               [ngModelOptions]="{standalone: true}">
+      </div>
+    </div>
+
+    <div class="filtros-grid">
+      <!-- Filtro por Stock -->
+      <div class="filtro-group">
+        <label><i class="fas fa-filter"></i> Stock</label>
+        <select [(ngModel)]="filtroStock" (change)="onFiltroChange()" [ngModelOptions]="{standalone: true}">
+          <option value="todos">Todos</option>
+          <option value="disponible">Disponible</option>
+          <option value="critico">Stock Crítico</option>
+          <option value="sinStock">Sin Stock</option>
+        </select>
+      </div>
+
+      <!-- Ordenar Por -->
+      <div class="filtro-group">
+        <label><i class="fas fa-sort"></i> Ordenar</label>
+        <select [(ngModel)]="ordenarPor" (change)="onFiltroChange()" [ngModelOptions]="{standalone: true}">
+          <option value="nombre">Por Nombre</option>
+          <option value="codigo">Por Código</option>
+          <option value="stock">Por Stock</option>
+        </select>
+      </div>
+
+      <!-- Vista -->
+      <div class="filtro-group">
+        <label><i class="fas fa-th"></i> Vista</label>
+        <div class="vista-buttons">
+          <button type="button"
+                  class="btn-vista"
+                  [class.active]="verModo === 'grid'"
+                  (click)="verModo = 'grid'">
+            <i class="fas fa-th"></i>
+          </button>
+          <button type="button"
+                  class="btn-vista"
+                  [class.active]="verModo === 'list'"
+                  (click)="verModo = 'list'">
+            <i class="fas fa-list"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="spinner">
+      <i class="fas fa-spinner fa-spin"></i>
+    </div>
+    <p>Cargando productos...</p>
+  </div>
+
+  <!-- Productos Grid/List -->
+  <div class="productos-content" *ngIf="!loading">
+
+    <!-- Vista Grid -->
+    <div class="productos-grid" *ngIf="verModo === 'grid' && productosPaginados.length > 0">
+      <div *ngFor="let producto of productosPaginados"
+           class="producto-card"
+                      [class.producto-disabled]="!tieneStockDisponible(producto)"
+           [class.producto-en-carrito]="isProductoEnCarrito(producto.id)"
+           [class.producto-critico]="getStockStatus(producto) === 'critico'"
+           (click)="seleccionarProducto(producto)">
+
+        <!-- Header del Card -->
+        <div class="producto-header">
+          <div class="producto-status">
+            <span class="status-badge" [ngClass]="'status-' + getStockStatus(producto)">
+              <i class="fas fa-circle"></i>
+            </span>
+          </div>
+          <div class="producto-actions" *ngIf="isProductoEnCarrito(producto.id)">
+            <i class="fas fa-check-circle"></i>
+          </div>
+        </div>
+
+        <!-- Contenido Principal -->
+        <div class="producto-body">
+          <h4 class="producto-nombre">{{ producto.nombre }}</h4>
+          <p class="producto-codigo">
+            <i class="fas fa-barcode"></i>
+            {{ producto.codigo }}
+          </p>
+
+          <!-- Stock Info -->
+          <div class="stock-info">
+            <!-- Solo mostrar presentaciones con stock disponible -->
+            <div class="stock-presentaciones">
+              <div class="stock-item"
+                   *ngFor="let presentacion of getPresentacionesConStock(producto)"
+                   [ngClass]="'stock-' + presentacion.status">
+                <div class="stock-header">
+                  <span class="stock-label">{{ presentacion.presentacion }}</span>
+                  <span class="stock-badge" [ngClass]="presentacion.status">
+                    {{ presentacion.status === 'critico' ? 'Crítico' : 'Disponible' }}
+                  </span>
+                </div>
+                <div class="stock-cantidad">
+                  <span class="stock-actual">{{ presentacion.stock }}</span>
+                  <span class="stock-separator">/</span>
+                  <span class="stock-minimo">{{ presentacion.stockMinimo }}</span>
+                </div>
+              </div>
+
+              <!-- Si no hay stock en ninguna presentación -->
+              <div class="stock-sin-disponible" *ngIf="getPresentacionesConStock(producto).length === 0">
+                <div class="stock-badge sin-stock">Sin Stock</div>
+                <div class="stock-mensaje">No hay stock disponible en ninguna presentación</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer del Card -->
+        <div class="producto-footer">
+          <button type="button"
+                  class="btn-agregar-producto"
+                  [disabled]="!tieneStockDisponible(producto) || isProductoEnCarrito(producto.id)"
+                  (click)="seleccionarProducto(producto); $event.stopPropagation()">
+            <i class="fas fa-plus" *ngIf="!isProductoEnCarrito(producto.id)"></i>
+            <i class="fas fa-check" *ngIf="isProductoEnCarrito(producto.id)"></i>
+            <span>{{ isProductoEnCarrito(producto.id) ? 'Agregado' : 'Agregar' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vista Lista -->
+    <div class="productos-list" *ngIf="verModo === 'list' && productosPaginados.length > 0">
+      <div class="list-header">
+        <div class="col-producto">Producto</div>
+        <div class="col-stock">Stock Unidad</div>
+        <div class="col-stock">Stock Blister</div>
+        <div class="col-stock">Stock Caja</div>
+        <div class="col-accion">Acción</div>
+      </div>
+
+      <div *ngFor="let producto of productosPaginados"
+           class="producto-row"
+                      [class.row-disabled]="!tieneStockDisponible(producto)"
+           [class.row-en-carrito]="isProductoEnCarrito(producto.id)"
+           [class.row-critico]="getStockStatus(producto) === 'critico'">
+
+        <div class="col-producto">
+          <div class="producto-info">
+            <span class="status-indicator" [ngClass]="'status-' + getStockStatus(producto)"></span>
+            <div class="info-content">
+              <h5>{{ producto.nombre }}</h5>
+              <p><i class="fas fa-barcode"></i> {{ producto.codigo }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-stock">
+          <div class="stock-display" [ngClass]="'stock-' + getStockStatus(producto)">
+            <span class="stock-main">{{ getStockUnidad(producto) }}</span>
+            <span class="stock-min">/ {{ getStockMinimoUnidad(producto) }}</span>
+          </div>
+        </div>
+
+        <div class="col-stock">
+          <div class="stock-display" [ngClass]="getStockBlister(producto) <= getStockMinimoBlister(producto) ? 'stock-critico' : 'stock-disponible'">
+            <span class="stock-main">{{ getStockBlister(producto) }}</span>
+            <span class="stock-min">/ {{ getStockMinimoBlister(producto) }}</span>
+          </div>
+        </div>
+
+        <div class="col-stock">
+          <div class="stock-display" [ngClass]="getStockCaja(producto) <= getStockMinimoCaja(producto) ? 'stock-critico' : 'stock-disponible'">
+            <span class="stock-main">{{ getStockCaja(producto) }}</span>
+            <span class="stock-min">/ {{ getStockMinimoCaja(producto) }}</span>
+          </div>
+        </div>
+
+        <div class="col-accion">
+          <button type="button"
+                  class="btn-agregar-list"
+                  [disabled]="!tieneStockDisponible(producto) || isProductoEnCarrito(producto.id)"
+                  (click)="seleccionarProducto(producto)">
+            <i class="fas fa-plus" *ngIf="!isProductoEnCarrito(producto.id)"></i>
+            <i class="fas fa-check" *ngIf="isProductoEnCarrito(producto.id)"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sin Resultados -->
+    <div class="sin-resultados" *ngIf="productosPaginados.length === 0 && !loading">
+      <div class="sin-resultados-content">
+        <i class="fas fa-search"></i>
+        <h4>No se encontraron productos</h4>
+        <p>Intenta ajustar los filtros de búsqueda</p>
+        <button type="button" class="btn-limpiar" (click)="searchTerm = ''; filtroStock = 'todos'; onFiltroChange()">
+          <i class="fas fa-refresh"></i> Limpiar Filtros
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paginación -->
+  <div class="paginacion" *ngIf="totalPages > 1 && !loading">
+    <button type="button"
+            class="btn-pag"
+            [disabled]="currentPage === 1"
+            (click)="cambiarPagina(currentPage - 1)">
+      <i class="fas fa-chevron-left"></i>
+    </button>
+
+    <span class="paginas-info">
+      Página {{ currentPage }} de {{ totalPages }}
+      <small>({{ productosFiltrados.length }} productos)</small>
+    </span>
+
+    <button type="button"
+            class="btn-pag"
+            [disabled]="currentPage === totalPages"
+            (click)="cambiarPagina(currentPage + 1)">
+      <i class="fas fa-chevron-right"></i>
+    </button>
+  </div>
+</div>
+
+<!-- Modal para Agregar Producto -->
+<div class="modal-overlay" *ngIf="mostrandoModal" (click)="cerrarModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()" *ngIf="productoSeleccionado">
+
+    <!-- Header del Modal -->
+    <div class="modal-header">
+      <h3>
+        <i class="fas fa-plus-circle"></i>
+        Agregar Producto
+      </h3>
+      <button type="button" class="btn-cerrar" (click)="cerrarModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Información del Producto -->
+    <div class="modal-body">
+      <div class="producto-info-modal">
+        <h4>{{ productoSeleccionado.nombre }}</h4>
+        <p class="codigo-modal">
+          <i class="fas fa-barcode"></i>
+          {{ productoSeleccionado.codigo }}
+        </p>
+      </div>
+
+      <!-- Formulario de Selección -->
+      <div class="form-grid">
+
+        <!-- Selección de Presentación -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-box"></i>
+            Presentación
+          </label>
+          <select [(ngModel)]="presentacionSeleccionada"
+                  (change)="onPresentacionChange()"
+                  [ngModelOptions]="{standalone: true}"
+                  required>
+            <option value="">Seleccionar presentación</option>
+            <option *ngFor="let presentacion of getPresentacionesConStock(productoSeleccionado)"
+                    [value]="presentacion.presentacion">
+              {{ presentacion.presentacion }} - Stock: {{ presentacion.stock }}
+              (S/ {{ presentacion.precio | number:'1.2-2' }})
+            </option>
+          </select>
+        </div>
+
+        <!-- Cantidad -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-sort-numeric-up"></i>
+            Cantidad
+          </label>
+          <div class="cantidad-container">
+            <button type="button"
+                    class="btn-cantidad"
+                    (click)="adjustCantidad(-1)"
+                    [disabled]="cantidadSeleccionada <= 1">
+              <i class="fas fa-minus"></i>
+            </button>
+            <input type="number"
+                   [(ngModel)]="cantidadSeleccionada"
+                   [ngModelOptions]="{standalone: true}"
+                   [min]="1"
+                   [max]="getStockDisponible()"
+                   class="input-cantidad">
+            <button type="button"
+                    class="btn-cantidad"
+                    (click)="adjustCantidad(1)"
+                    [disabled]="cantidadSeleccionada >= getStockDisponible()">
+              <i class="fas fa-plus"></i>
+            </button>
+          </div>
+          <small class="stock-info-modal">
+            Stock disponible: {{ getStockDisponible() }}
+            (Mínimo: {{ getStockMinimoSeleccionado() }})
+          </small>
+        </div>
+
+        <!-- Descuento -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-percent"></i>
+            Descuento (%)
+          </label>
+          <div class="descuento-container">
+            <input type="number"
+                   [(ngModel)]="descuentoPorcentaje"
+                   [ngModelOptions]="{standalone: true}"
+                   [min]="0"
+                   [max]="100"
+                   step="0.1"
+                   class="input-descuento"
+                   placeholder="0.0">
+            <span class="descuento-simbolo">%</span>
+          </div>
+        </div>
+
+        <!-- Precio Unitario (Solo lectura) -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-dollar-sign"></i>
+            Precio Unitario
+          </label>
+          <div class="precio-display">
+            S/ {{ getPrecioUnitario() | number:'1.2-2' }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumen de Cálculos -->
+      <div class="resumen-calculo" *ngIf="presentacionSeleccionada && cantidadSeleccionada > 0">
+        <div class="calculo-row">
+          <span>Subtotal:</span>
+          <span>S/ {{ getSubtotalSinDescuento() | number:'1.2-2' }}</span>
+        </div>
+        <div class="calculo-row" *ngIf="descuentoPorcentaje > 0">
+          <span>Descuento ({{ descuentoPorcentaje }}%):</span>
+          <span class="descuento-valor">- S/ {{ getMontoDescuento() | number:'1.2-2' }}</span>
+        </div>
+        <div class="calculo-row total">
+          <span>Total:</span>
+          <span class="total-valor">S/ {{ getSubtotalCalculado() | number:'1.2-2' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer del Modal -->
+    <div class="modal-footer">
+      <button type="button"
+              class="btn-cancelar"
+              (click)="cerrarModal()">
+        <i class="fas fa-times"></i>
+        Cancelar
+      </button>
+      <button type="button"
+              class="btn-confirmar"
+              [disabled]="!presentacionSeleccionada || cantidadSeleccionada <= 0 || cantidadSeleccionada > getStockDisponible()"
+              (click)="confirmarAgregarProducto()">
+        <i class="fas fa-check"></i>
+        Agregar al Carrito
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal para Agregar Producto -->
+<div class="modal-overlay" *ngIf="mostrandoModal" (click)="cerrarModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()" *ngIf="productoSeleccionado">
+
+    <!-- Header del Modal -->
+    <div class="modal-header">
+      <h3>
+        <i class="fas fa-plus-circle"></i>
+        Agregar Producto
+      </h3>
+      <button type="button" class="btn-cerrar" (click)="cerrarModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Información del Producto -->
+    <div class="modal-body">
+      <div class="producto-info-modal">
+        <h4>{{ productoSeleccionado.nombre }}</h4>
+        <p class="codigo-modal">
+          <i class="fas fa-barcode"></i>
+          {{ productoSeleccionado.codigo }}
+        </p>
+      </div>
+
+      <!-- Formulario de Selección -->
+      <div class="form-grid">
+
+        <!-- Selección de Presentación -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-box"></i>
+            Presentación
+          </label>
+          <select [(ngModel)]="presentacionSeleccionada"
+                  (change)="onPresentacionChange()"
+                  [ngModelOptions]="{standalone: true}"
+                  required>
+            <option value="">Seleccionar presentación</option>
+            <option *ngFor="let presentacion of getPresentacionesConStock(productoSeleccionado)"
+                    [value]="presentacion.presentacion">
+              {{ presentacion.presentacion }} - Stock: {{ presentacion.stock }}
+              (S/ {{ presentacion.precio | number:'1.2-2' }})
+            </option>
+          </select>
+        </div>
+
+        <!-- Cantidad -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-sort-numeric-up"></i>
+            Cantidad
+          </label>
+          <div class="cantidad-container">
+            <button type="button"
+                    class="btn-cantidad"
+                    (click)="adjustCantidad(-1)"
+                    [disabled]="cantidadSeleccionada <= 1">
+              <i class="fas fa-minus"></i>
+            </button>
+            <input type="number"
+                   [(ngModel)]="cantidadSeleccionada"
+                   [ngModelOptions]="{standalone: true}"
+                   [min]="1"
+                   [max]="getStockDisponible()"
+                   class="input-cantidad">
+            <button type="button"
+                    class="btn-cantidad"
+                    (click)="adjustCantidad(1)"
+                    [disabled]="cantidadSeleccionada >= getStockDisponible()">
+              <i class="fas fa-plus"></i>
+            </button>
+          </div>
+          <small class="stock-info-modal">
+            Stock disponible: {{ getStockDisponible() }}
+            (Mínimo: {{ getStockMinimoSeleccionado() }})
+          </small>
+        </div>
+
+        <!-- Descuento -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-percent"></i>
+            Descuento (%)
+          </label>
+          <div class="descuento-container">
+            <input type="number"
+                   [(ngModel)]="descuentoPorcentaje"
+                   [ngModelOptions]="{standalone: true}"
+                   [min]="0"
+                   [max]="100"
+                   step="0.1"
+                   class="input-descuento"
+                   placeholder="0.0">
+            <span class="descuento-simbolo">%</span>
+          </div>
+        </div>
+
+        <!-- Precio Unitario (Solo lectura) -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-dollar-sign"></i>
+            Precio Unitario
+          </label>
+          <div class="precio-display">
+            S/ {{ getPrecioUnitario() | number:'1.2-2' }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumen de Cálculos -->
+      <div class="resumen-calculo" *ngIf="presentacionSeleccionada && cantidadSeleccionada > 0">
+        <div class="calculo-row">
+          <span>Subtotal:</span>
+          <span>S/ {{ getSubtotalSinDescuento() | number:'1.2-2' }}</span>
+        </div>
+        <div class="calculo-row" *ngIf="descuentoPorcentaje > 0">
+          <span>Descuento ({{ descuentoPorcentaje }}%):</span>
+          <span class="descuento-valor">- S/ {{ getMontoDescuento() | number:'1.2-2' }}</span>
+        </div>
+        <div class="calculo-row total">
+          <span>Total:</span>
+          <span class="total-valor">S/ {{ getSubtotalCalculado() | number:'1.2-2' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer del Modal -->
+    <div class="modal-footer">
+      <button type="button"
+              class="btn-cancelar"
+              (click)="cerrarModal()">
+        <i class="fas fa-times"></i>
+        Cancelar
+      </button>
+      <button type="button"
+              class="btn-confirmar"
+              [disabled]="!presentacionSeleccionada || cantidadSeleccionada <= 0 || cantidadSeleccionada > getStockDisponible()"
+              (click)="confirmarAgregarProducto()">
+        <i class="fas fa-check"></i>
+        Agregar al Carrito
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal para Agregar Producto -->
+<div class="modal-overlay" *ngIf="mostrandoModal" (click)="cerrarModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()" *ngIf="productoSeleccionado">
+
+    <!-- Header del Modal -->
+    <div class="modal-header">
+      <h3>
+        <i class="fas fa-plus-circle"></i>
+        Agregar Producto
+      </h3>
+      <button type="button" class="btn-cerrar" (click)="cerrarModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Información del Producto -->
+    <div class="modal-body">
+      <div class="producto-info-modal">
+        <h4>{{ productoSeleccionado.nombre }}</h4>
+        <p class="codigo-modal">
+          <i class="fas fa-barcode"></i>
+          {{ productoSeleccionado.codigo }}
+        </p>
+      </div>
+
+      <!-- Formulario de Selección -->
+      <div class="form-grid">
+
+        <!-- Selección de Presentación -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-box"></i>
+            Presentación
+          </label>
+          <select [(ngModel)]="presentacionSeleccionada"
+                  (change)="onPresentacionChange()"
+                  [ngModelOptions]="{standalone: true}"
+                  required>
+            <option value="">Seleccionar presentación</option>
+            <option *ngFor="let presentacion of getPresentacionesConStock(productoSeleccionado)"
+                    [value]="presentacion.presentacion">
+              {{ presentacion.presentacion }} - Stock: {{ presentacion.stock }}
+              (S/ {{ presentacion.precio | number:'1.2-2' }})
+            </option>
+          </select>
+        </div>
+
+        <!-- Cantidad -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-sort-numeric-up"></i>
+            Cantidad
+          </label>
+          <div class="cantidad-container">
+            <button type="button"
+                    class="btn-cantidad"
+                    (click)="adjustCantidad(-1)"
+                    [disabled]="cantidadSeleccionada <= 1">
+              <i class="fas fa-minus"></i>
+            </button>
+            <input type="number"
+                   [(ngModel)]="cantidadSeleccionada"
+                   [ngModelOptions]="{standalone: true}"
+                   [min]="1"
+                   [max]="getStockDisponible()"
+                   class="input-cantidad">
+            <button type="button"
+                    class="btn-cantidad"
+                    (click)="adjustCantidad(1)"
+                    [disabled]="cantidadSeleccionada >= getStockDisponible()">
+              <i class="fas fa-plus"></i>
+            </button>
+          </div>
+          <small class="stock-info-modal">
+            Stock disponible: {{ getStockDisponible() }}
+            (Mínimo: {{ getStockMinimoSeleccionado() }})
+          </small>
+        </div>
+
+        <!-- Descuento -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-percent"></i>
+            Descuento (%)
+          </label>
+          <div class="descuento-container">
+            <input type="number"
+                   [(ngModel)]="descuentoPorcentaje"
+                   [ngModelOptions]="{standalone: true}"
+                   [min]="0"
+                   [max]="100"
+                   step="0.1"
+                   class="input-descuento"
+                   placeholder="0.0">
+            <span class="descuento-simbolo">%</span>
+          </div>
+        </div>
+
+        <!-- Precio Unitario (Solo lectura) -->
+        <div class="form-group">
+          <label>
+            <i class="fas fa-dollar-sign"></i>
+            Precio Unitario
+          </label>
+          <div class="precio-display">
+            S/ {{ getPrecioUnitario() | number:'1.2-2' }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumen de Cálculos -->
+      <div class="resumen-calculo" *ngIf="presentacionSeleccionada && cantidadSeleccionada > 0">
+        <div class="calculo-row">
+          <span>Subtotal:</span>
+          <span>S/ {{ getSubtotalSinDescuento() | number:'1.2-2' }}</span>
+        </div>
+        <div class="calculo-row" *ngIf="descuentoPorcentaje > 0">
+          <span>Descuento ({{ descuentoPorcentaje }}%):</span>
+          <span class="descuento-valor">- S/ {{ getMontoDescuento() | number:'1.2-2' }}</span>
+        </div>
+        <div class="calculo-row total">
+          <span>Total:</span>
+          <span class="total-valor">S/ {{ getSubtotalCalculado() | number:'1.2-2' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer del Modal -->
+    <div class="modal-footer">
+      <button type="button"
+              class="btn-cancelar"
+              (click)="cerrarModal()">
+        <i class="fas fa-times"></i>
+        Cancelar
+      </button>
+      <button type="button"
+              class="btn-confirmar"
+              [disabled]="!presentacionSeleccionada || cantidadSeleccionada <= 0 || cantidadSeleccionada > getStockDisponible()"
+              (click)="confirmarAgregarProducto()">
+        <i class="fas fa-check"></i>
+        Agregar al Carrito
+      </button>
+    </div>
+
+  </div>
+</div>

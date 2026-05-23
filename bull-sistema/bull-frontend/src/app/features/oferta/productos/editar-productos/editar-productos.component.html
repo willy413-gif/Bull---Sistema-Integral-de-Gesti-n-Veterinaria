@@ -1,0 +1,253 @@
+<div class="container">
+  <div class="form-container">
+    <div class="form-header">
+      <h2><i class="fas fa-edit"></i> Editar Producto</h2>
+    </div>
+    <div class="form-body" *ngIf="!isLoading">
+      <form [formGroup]="productoForm" (ngSubmit)="editarProducto()">
+
+        <!-- Información General -->
+        <div class="section-title">
+          <h3><i class="fas fa-info-circle"></i> Información General</h3>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="codigo">Código del Producto *</label>
+              <input
+                type="text"
+                id="codigo"
+                formControlName="codigo"
+                class="form-control"
+                [class.is-invalid]="hasError('codigo')"
+                placeholder="Ingrese el código del producto">
+              <div class="invalid-feedback" *ngIf="hasError('codigo')">
+                {{ getErrorMessage('codigo') }}
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="nombre">Nombre del Producto *</label>
+              <input
+                type="text"
+                id="nombre"
+                formControlName="nombre"
+                class="form-control"
+                [class.is-invalid]="hasError('nombre')"
+                placeholder="Ingrese el nombre del producto">
+              <div class="invalid-feedback" *ngIf="hasError('nombre')">
+                {{ getErrorMessage('nombre') }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="tipo">Tipo de Producto *</label>
+              <select
+                id="tipo"
+                formControlName="tipo"
+                class="form-control"
+                [class.is-invalid]="hasError('tipo')">
+                <option value="">Seleccione el tipo...</option>
+                <option *ngFor="let option of tipoProductoOptions" [value]="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="hasError('tipo')">
+                {{ getErrorMessage('tipo') }}
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="estado">Estado del Producto *</label>
+              <select
+                id="estado"
+                formControlName="estado"
+                class="form-control"
+                [class.is-invalid]="hasError('estado')">
+                <option value="">Seleccione el estado...</option>
+                <option *ngFor="let option of estadoProductoOptions" [value]="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="hasError('estado')">
+                {{ getErrorMessage('estado') }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-12">
+            <div class="form-group">
+              <label for="almacen">Almacén *</label>
+              <select
+                id="almacen"
+                formControlName="almacen"
+                class="form-control"
+                [class.is-invalid]="hasError('almacen')">
+                <option value="">Seleccione el almacén...</option>
+                <option *ngFor="let almacen of almacenes" [value]="almacen.codigo">
+                  Almacén {{ almacen.codigo }} - {{ almacen.direccion }}
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="hasError('almacen')">
+                {{ getErrorMessage('almacen') }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+
+        <!-- Presentaciones de Stock -->
+        <div class="section-title">
+          <h3><i class="fas fa-boxes"></i> Presentaciones de Stock</h3>
+        </div>
+
+        <div class="presentations-section">
+          <div class="presentations-info">
+            <p>Configure hasta 3 presentaciones diferentes (UNIDAD, CAJA, BLISTER)</p>
+            <button
+              type="button"
+              class="btn btn-success btn-sm"
+              (click)="agregarPresentacion()"
+              [disabled]="!puedeAgregarPresentacion()">
+              <i class="fas fa-plus"></i> Agregar Presentación
+            </button>
+          </div>
+
+          <!-- Lista de presentaciones -->
+          <div class="presentations-list" *ngIf="stockPresentaciones.length > 0">
+            <div
+              class="presentation-item"
+              *ngFor="let presentacion of stockPresentaciones; let i = index">
+
+              <div class="presentation-header">
+                <span class="presentation-badge">Presentación {{ i + 1 }}</span>
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm"
+                  (click)="eliminarPresentacion(i)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+
+              <div class="row">
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label>Tipo de Presentación *</label>
+                    <select
+                      [(ngModel)]="presentacion.presentacion"
+                      (ngModelChange)="onPresentacionChange(i, $event)"
+                      [ngModelOptions]="{standalone: true}"
+                      class="form-control">
+                      <option value="">Seleccionar</option>
+                      <option
+                        *ngFor="let option of tipoPresentacionOptions"
+                        [value]="option.value"
+                        [disabled]="isPresentacionEnUso(option.value) && presentacion.presentacion !== option.value">
+                        {{ option.label }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label>Precio Unitario (S/.) *</label>
+                    <input
+                      type="number"
+                      [(ngModel)]="presentacion.precioUnitario"
+                      [ngModelOptions]="{standalone: true}"
+                      class="form-control"
+                      placeholder="0.00"
+                      step="0.01"
+                      min="0">
+                  </div>
+                </div>
+
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label>Stock Actual *</label>
+                    <input
+                      type="number"
+                      [(ngModel)]="presentacion.stock"
+                      [ngModelOptions]="{standalone: true}"
+                      class="form-control"
+                      placeholder="0"
+                      min="0">
+                  </div>
+                </div>
+
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label>Stock Mínimo *</label>
+                    <input
+                      type="number"
+                      [(ngModel)]="presentacion.stockMinimo"
+                      [ngModelOptions]="{standalone: true}"
+                      class="form-control"
+                      placeholder="0"
+                      min="0">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mensaje cuando no hay presentaciones -->
+          <div class="no-presentations" *ngIf="stockPresentaciones.length === 0">
+            <div class="empty-state">
+              <i class="fas fa-box-open"></i>
+              <p>No hay presentaciones configuradas</p>
+              <button
+                type="button"
+                class="btn btn-primary"
+                (click)="agregarPresentacion()">
+                <i class="fas fa-plus"></i> Agregar Primera Presentación
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botones de acción -->
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cancelar()"
+            [disabled]="cargando">
+            <i class="fas fa-times"></i> Cancelar
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="cargando || !isFormValid()">
+            <i class="fas fa-spinner fa-spin" *ngIf="cargando"></i>
+            <i class="fas fa-save" *ngIf="!cargando"></i>
+            {{ cargando ? 'Actualizando...' : 'Actualizar Producto' }}
+          </button>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- Loading state -->
+    <div class="loading-container" *ngIf="isLoading">
+      <div class="spinner">
+        <i class="fas fa-spinner fa-spin"></i>
+        <p>Cargando datos del producto...</p>
+      </div>
+    </div>
+  </div>
+</div>
+

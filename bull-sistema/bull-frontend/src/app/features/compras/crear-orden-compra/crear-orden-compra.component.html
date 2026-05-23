@@ -1,0 +1,323 @@
+<div class="crear-orden-container">
+  <!-- Header -->
+  <div class="crear-orden-header">
+    <div class="header-content">
+      <div class="header-icon-title">
+        <div class="header-icon">
+          <i class="fas fa-shopping-cart"></i>
+        </div>
+        <div class="header-info">
+          <h1>Crear Nueva Orden de Compra</h1>
+          <p>Complete la información de la orden y seleccione los productos/servicios necesarios</p>
+        </div>
+      </div>
+      <div class="header-stats" *ngIf="cantidadItems > 0">
+        <div class="stat-card">
+          <div class="stat-number">{{ cantidadItems }}</div>
+          <div class="stat-label">Items Seleccionados</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulario Principal -->
+  <div class="form-content">
+    <form [formGroup]="ordenForm" (ngSubmit)="crearOrdenCompra()" class="orden-form">
+
+      <!-- Información Básica de la Orden -->
+      <div class="form-section">
+        <h3><i class="fas fa-file-invoice"></i> Información de la Orden</h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="codigo">Código de Orden *</label>
+            <input type="text"
+                   id="codigo"
+                   formControlName="codigo"
+                   class="form-control"
+                   [class.is-invalid]="hasError('codigo')"
+                   placeholder="OC2024103001">
+            <div class="invalid-feedback" *ngIf="hasError('codigo')">
+              {{ getErrorMessage('codigo') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="fechaLimite">Fecha Límite *</label>
+            <input type="date"
+                   id="fechaLimite"
+                   formControlName="fechaLimite"
+                   class="form-control"
+                   [class.is-invalid]="hasError('fechaLimite')">
+            <div class="invalid-feedback" *ngIf="hasError('fechaLimite')">
+              {{ getErrorMessage('fechaLimite') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="presupuesto">Presupuesto *</label>
+            <div class="input-group">
+              <span class="input-group-text">S/</span>
+              <input type="number"
+                     id="presupuesto"
+                     formControlName="presupuesto"
+                     class="form-control"
+                     [class.is-invalid]="hasError('presupuesto')"
+                     placeholder="0.00"
+                     step="0.01"
+                     min="1">
+            </div>
+            <div class="invalid-feedback" *ngIf="hasError('presupuesto')">
+              {{ getErrorMessage('presupuesto') }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sistema de Selección de Items -->
+      <div class="selection-section">
+        <h3><i class="fas fa-boxes"></i> Selección de Items</h3>
+
+        <div class="selection-container">
+          <!-- Panel Izquierdo: Items Disponibles -->
+          <div class="items-disponibles-panel">
+            <div class="panel-header">
+              <h4>Items Disponibles</h4>
+
+              <!-- Tabs -->
+              <div class="tabs-container">
+                <button type="button"
+                        class="tab-btn"
+                        [class.active]="tabActivo === 'productos'"
+                        (click)="tabActivo = 'productos'">
+                  <i class="fas fa-boxes"></i>
+                  Productos
+                </button>
+                <button type="button"
+                        class="tab-btn"
+                        [class.active]="tabActivo === 'servicios'"
+                        (click)="tabActivo = 'servicios'">
+                  <i class="fas fa-tools"></i>
+                  Servicios
+                </button>
+              </div>
+            </div>
+
+            <!-- Contenido de Productos -->
+            <div class="tab-content" *ngIf="tabActivo === 'productos'">
+              <!-- Filtro de Productos -->
+              <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text"
+                       placeholder="Buscar productos..."
+                       [(ngModel)]="searchProductos"
+                       [ngModelOptions]="{standalone: true}">
+              </div>
+
+              <!-- Loading de Productos -->
+              <div class="loading-container" *ngIf="loadingProductos">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span>Cargando productos...</span>
+              </div>
+
+              <!-- Tabla de Productos -->
+              <div class="items-table-container" *ngIf="!loadingProductos">
+                <table class="items-table" *ngIf="productosFiltrados.length > 0; else noProductos">
+                  <thead>
+                    <tr>
+                      <th>Producto</th>
+                      <th>Stock Unidad</th>
+                      <th>Stock Blister</th>
+                      <th>Stock Caja</th>
+                      <th>Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let producto of productosFiltrados">
+                      <td class="producto-cell">
+                        <div class="producto-info">
+                          <strong class="producto-nombre">{{ producto.nombre }}</strong>
+                          <small class="producto-codigo">{{ producto.codigo }}</small>
+                        </div>
+                      </td>
+                      <td class="stock-unidad-cell">{{ getStockUnidad(producto) }}</td>
+                      <td class="stock-blister-cell">{{ getStockBlister(producto) }}</td>
+                      <td class="stock-caja-cell">{{ getStockCaja(producto) }}</td>
+                      <td class="accion-cell">
+                        <button type="button"
+                                class="btn-agregar"
+                                (click)="agregarItem(producto)"
+                                title="Agregar a la orden">
+                          <i class="fas fa-plus"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <ng-template #noProductos>
+                  <div class="no-items">
+                    <i class="fas fa-box-open"></i>
+                    <p>No se encontraron productos</p>
+                  </div>
+                </ng-template>
+              </div>
+            </div>
+
+            <!-- Contenido de Servicios -->
+            <div class="tab-content" *ngIf="tabActivo === 'servicios'">
+              <!-- Filtro de Servicios -->
+              <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text"
+                       placeholder="Buscar servicios..."
+                       [(ngModel)]="filtroServicios"
+                       [ngModelOptions]="{standalone: true}">
+              </div>
+
+              <!-- Loading de Servicios -->
+              <div class="loading-container" *ngIf="loadingServicios">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span>Cargando servicios...</span>
+              </div>
+
+              <!-- Tabla de Servicios -->
+              <div class="items-table-container" *ngIf="!loadingServicios">
+                <table class="items-table" *ngIf="serviciosFiltrados.length > 0; else noServicios">
+                  <thead>
+                    <tr>
+                      <th>Servicio</th>
+                      <th>Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let servicio of serviciosFiltrados">
+                      <td class="nombre-cell">
+                        <div class="item-info">
+                          <span class="item-name">{{ servicio.nombre }}</span>
+                          <small class="item-desc" *ngIf="servicio.descripcion">{{ servicio.descripcion }}</small>
+                        </div>
+                      </td>
+                      <td class="accion-cell">
+                        <button type="button"
+                                class="btn-agregar"
+                                (click)="agregarItem(servicio)"
+                                title="Agregar a la orden">
+                          <i class="fas fa-plus"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <ng-template #noServicios>
+                  <div class="no-items">
+                    <i class="fas fa-tools"></i>
+                    <p>No se encontraron servicios</p>
+                  </div>
+                </ng-template>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel Derecho: Items Seleccionados -->
+          <div class="items-seleccionados-panel">
+            <div class="panel-header">
+              <h4>Orden de Compra ({{ cantidadItems }} items)</h4>
+            </div>
+
+            <!-- Items Seleccionados -->
+            <div class="selected-items-container" *ngIf="itemsSeleccionados.length > 0; else noItemsSeleccionados">
+              <table class="selected-items-table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Tipo</th>
+                    <th>Unidad</th>
+                    <th>Cantidad</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let item of itemsSeleccionados; let i = index">
+                    <td class="item-cell">
+                      <div class="selected-item-info">
+                        <span class="item-name">{{ item.nombre }}</span>
+                        <small class="item-code" *ngIf="item.codigo">{{ item.codigo }}</small>
+                      </div>
+                    </td>
+                    <td class="tipo-cell">
+                      <span class="tipo-badge" [class]="'tipo-' + item.item_tipo">
+                        <i class="fas" [class]="item.item_tipo === 'producto' ? 'fa-box' : 'fa-tools'"></i>
+                        {{ item.item_tipo | titlecase }}
+                      </span>
+                    </td>
+                    <td class="unidad-cell">
+                      <select class="form-select-sm"
+                              [(ngModel)]="item.unidad"
+                              [ngModelOptions]="{standalone: true}">
+                        <ng-container *ngIf="item.item_tipo === 'producto'">
+                          <option *ngFor="let unidad of unidadesProducto" [value]="unidad.value">
+                            {{ unidad.label }}
+                          </option>
+                        </ng-container>
+                        <ng-container *ngIf="item.item_tipo === 'servicio'">
+                          <option *ngFor="let unidad of unidadesServicio" [value]="unidad.value">
+                            {{ unidad.label }}
+                          </option>
+                        </ng-container>
+                      </select>
+                    </td>
+                    <td class="cantidad-cell">
+                      <input type="number"
+                             class="form-control-sm"
+                             [(ngModel)]="item.cantidad"
+                             [ngModelOptions]="{standalone: true}"
+                             min="1"
+                             step="1">
+                    </td>
+                    <td class="accion-cell">
+                      <button type="button"
+                              class="btn-quitar"
+                              (click)="quitarItem(i)"
+                              title="Quitar de la orden">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ng-template #noItemsSeleccionados>
+              <div class="no-items-selected">
+                <i class="fas fa-shopping-cart"></i>
+                <p>No hay items seleccionados</p>
+                <small>Seleccione productos o servicios de la tabla izquierda</small>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones de Acción -->
+      <div class="form-actions">
+        <button type="button"
+                class="btn-secondary"
+                (click)="cancelar()"
+                [disabled]="loading">
+          <i class="fas fa-times"></i>
+          Cancelar
+        </button>
+
+        <button type="submit"
+                class="btn-primary"
+                [disabled]="ordenForm.invalid || itemsSeleccionados.length === 0 || loading">
+          <i class="fas fa-spinner fa-spin" *ngIf="loading"></i>
+          <i class="fas fa-save" *ngIf="!loading"></i>
+          {{ loading ? 'Creando orden...' : 'Crear Orden de Compra' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

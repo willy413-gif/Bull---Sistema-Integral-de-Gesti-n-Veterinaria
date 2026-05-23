@@ -1,0 +1,220 @@
+<div class="modificar-empleado-container">
+  <div class="header">
+    <h2><i class="fas fa-user-edit"></i> Modificar Empleado</h2>
+    <p>Actualiza la información del empleado</p>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading && !empleadoData" class="loading-container">
+    <div class="spinner"></div>
+    <p>Cargando información del empleado...</p>
+  </div>
+
+  <!-- Form Container -->
+  <div *ngIf="!loading || empleadoData" class="form-container">
+    <form [formGroup]="empleadoForm" (ngSubmit)="actualizarEmpleado()">
+      <div class="form-grid">
+        <!-- Primera fila -->
+        <div class="form-group">
+          <label for="nombre">
+            <i class="fas fa-user"></i>
+            Nombre *
+          </label>
+          <input
+            type="text"
+            id="nombre"
+            formControlName="nombre"
+            class="form-control"
+            [class.error]="hasError('nombre')"
+            placeholder="Ingrese el nombre"
+          />
+          <span *ngIf="hasError('nombre')" class="error-message">
+            {{ getErrorMessage('nombre') }}
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label for="apellido">
+            <i class="fas fa-user"></i>
+            Apellido *
+          </label>
+          <input
+            type="text"
+            id="apellido"
+            formControlName="apellido"
+            class="form-control"
+            [class.error]="hasError('apellido')"
+            placeholder="Ingrese el apellido"
+          />
+          <span *ngIf="hasError('apellido')" class="error-message">
+            {{ getErrorMessage('apellido') }}
+          </span>
+        </div>
+
+        <!-- Segunda fila -->
+        <div class="form-group">
+          <label for="dni">
+            <i class="fas fa-id-card"></i>
+            DNI *
+          </label>
+          <input
+            type="text"
+            id="dni"
+            formControlName="dni"
+            class="form-control"
+            [class.error]="hasError('dni')"
+            placeholder="12345678"
+            maxlength="8"
+          />
+          <span *ngIf="hasError('dni')" class="error-message">
+            {{ getErrorMessage('dni') }}
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label for="sexo">
+            <i class="fas fa-venus-mars"></i>
+            Sexo *
+          </label>
+          <select
+            id="sexo"
+            formControlName="sexo"
+            class="form-control"
+            [class.error]="hasError('sexo')"
+          >
+            <option value="">Seleccionar sexo</option>
+            <option *ngFor="let opcion of sexoOptions" [value]="opcion.value">
+              {{ opcion.label }}
+            </option>
+          </select>
+          <span *ngIf="hasError('sexo')" class="error-message">
+            {{ getErrorMessage('sexo') }}
+          </span>
+        </div>
+
+        <!-- Tercera fila -->
+        <div class="form-group">
+          <label for="telefono">
+            <i class="fas fa-phone"></i>
+            Teléfono *
+          </label>
+          <input
+            type="tel"
+            id="telefono"
+            formControlName="telefono"
+            class="form-control"
+            [class.error]="hasError('telefono')"
+            placeholder="987654321"
+          />
+          <span *ngIf="hasError('telefono')" class="error-message">
+            {{ getErrorMessage('telefono') }}
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label for="cargo">
+            <i class="fas fa-briefcase"></i>
+            Cargo *
+          </label>
+          <select
+            id="cargo"
+            formControlName="cargo"
+            class="form-control"
+            [class.error]="hasError('cargo')"
+          >
+            <option value="">Seleccionar cargo</option>
+            <option *ngFor="let opcion of cargoOptions" [value]="opcion.value">
+              {{ opcion.label }}
+            </option>
+          </select>
+          <span *ngIf="hasError('cargo')" class="error-message">
+            {{ getErrorMessage('cargo') }}
+          </span>
+        </div>
+
+        <!-- Cuarta fila -->
+        <div class="form-group">
+          <label for="fechaNacimiento">
+            <i class="fas fa-calendar-alt"></i>
+            Fecha de Nacimiento *
+          </label>
+          <input
+            type="date"
+            id="fechaNacimiento"
+            formControlName="fechaNacimiento"
+            class="form-control"
+            [class.error]="hasError('fechaNacimiento')"
+          />
+          <span *ngIf="hasError('fechaNacimiento')" class="error-message">
+            {{ getErrorMessage('fechaNacimiento') }}
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label for="salario">
+            <i class="fas fa-dollar-sign"></i>
+            Salario *
+          </label>
+          <input
+            type="number"
+            id="salario"
+            formControlName="salario"
+            class="form-control"
+            [class.error]="hasError('salario')"
+            placeholder="0.00"
+            step="0.01"
+            min="0"
+          />
+          <span *ngIf="hasError('salario')" class="error-message">
+            {{ getErrorMessage('salario') }}
+          </span>
+        </div>
+
+        <!-- Quinta fila -->
+        <div class="form-group full-width">
+          <label for="estado">
+            <i class="fas fa-toggle-on"></i>
+            Estado *
+          </label>
+          <select
+            id="estado"
+            formControlName="estado"
+            class="form-control"
+            [class.error]="hasError('estado')"
+          >
+            <option value="">Seleccionar estado</option>
+            <option *ngFor="let opcion of estadoOptions" [value]="opcion.value">
+              {{ opcion.label }}
+            </option>
+          </select>
+          <span *ngIf="hasError('estado')" class="error-message">
+            {{ getErrorMessage('estado') }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Botones de acción -->
+      <div class="button-group">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="cancelar()"
+          [disabled]="loading"
+        >
+          <i class="fas fa-times"></i>
+          Cancelar
+        </button>
+        
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="empleadoForm.invalid || loading"
+        >
+          <span *ngIf="loading" class="spinner-small"></span>
+          <i *ngIf="!loading" class="fas fa-save"></i>
+          {{ loading ? 'Actualizando...' : 'Actualizar Empleado' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

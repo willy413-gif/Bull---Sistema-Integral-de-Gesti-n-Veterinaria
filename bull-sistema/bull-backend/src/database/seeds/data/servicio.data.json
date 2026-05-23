@@ -1,0 +1,29 @@
+[
+  {
+    "codigo": "CON01",
+    "nombre": "Consulta Médica General",
+    "precio": 35.00,
+    "estado": "Activo",
+    "descripcion": "Revisión general y diagnóstico por un médico veterinario. Incluye chequeo de peso, temperatura y estado de salud general de la mascota.",
+    "tipo": "Clínico",
+    "fechaCreacion": "2024-01-15"
+  },
+  {
+    "codigo": "PEL02",
+    "nombre": "Baño y Corte Estándar (perro pequeño)",
+    "precio": 45.50,
+    "estado": "Activo",
+    "descripcion": "Servicio de peluquería completo para perros de raza pequeña. Incluye baño con shampoo especial, secado, cepillado y corte de pelo y uñas.",
+    "tipo": "Estético",
+    "fechaCreacion": "2024-02-20"
+  },
+  {
+    "codigo": "HOS03",
+    "nombre": "Hospedaje Diario (Guardería)",
+    "precio": 20.00,
+    "estado": "Activo",
+    "descripcion": "Cuidado de la mascota durante el día (máximo 8 horas). Incluye paseos, alimentación supervisada y socialización con otros animales.",
+    "tipo": "Alquiler",
+    "fechaCreacion": "2024-03-01"
+  }
+]

@@ -1,0 +1,261 @@
+<div class="caracteristicas-container">
+  <!-- Header Principal -->
+  <div class="main-header">
+    <div class="header-content">
+      <div class="header-left">
+        <div class="header-icon">
+          <i class="fas fa-cogs"></i>
+        </div>
+        <div class="header-info">
+          <h1>Gestión de Características</h1>
+          <p>Administra tipos de animales y sus razas</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" (click)="abrirModalAnimal()">
+          <i class="fas fa-plus"></i>
+          Nuevo Animal
+        </button>
+        <button 
+          class="btn btn-success" 
+          (click)="abrirModalRaza()"
+          [disabled]="!selectedAnimal">
+          <i class="fas fa-plus"></i>
+          Nueva Raza
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido Principal -->
+  <div class="content-container">
+    
+    <!-- Panel de Animales -->
+    <div class="panel animales-panel">
+      <div class="panel-header">
+        <h2>
+          <i class="fas fa-paw"></i>
+          Tipos de Animales
+        </h2>
+        <div class="count-badge">
+          <i class="fas fa-list"></i>
+          {{ totalAnimales }} animales
+        </div>
+      </div>
+
+      <!-- Lista de Animales -->
+      <div class="panel-content">
+        <div *ngIf="loading" class="loading-state">
+          <i class="fas fa-spinner fa-spin"></i>
+          Cargando animales...
+        </div>
+
+        <div *ngIf="!loading && animales.length === 0" class="empty-state">
+          <i class="fas fa-exclamation-triangle"></i>
+          <p>No hay tipos de animales registrados</p>
+          <button class="btn btn-primary" (click)="abrirModalAnimal()">
+            <i class="fas fa-plus"></i>
+            Crear el primero
+          </button>
+        </div>
+
+        <div *ngIf="!loading && animales.length > 0" class="animales-grid">
+          <div 
+            *ngFor="let animal of animales" 
+            class="animal-card"
+            [class.selected]="selectedAnimal?.id === animal.id"
+            (click)="cargarRazasPorAnimal(animal)">
+            
+            <div class="animal-icon">
+              <i class="fas fa-dog"></i>
+            </div>
+            
+            <div class="animal-info">
+              <h3>{{ animal.nombre }}</h3>
+              <p>ID: {{ animal.id }}</p>
+            </div>
+            
+            <div class="animal-actions">
+              <button 
+                class="action-btn edit-btn" 
+                (click)="abrirModalAnimal(animal); $event.stopPropagation()"
+                title="Editar">
+                <i class="fas fa-edit"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel de Razas -->
+    <div class="panel razas-panel">
+      <div class="panel-header">
+        <h2>
+          <i class="fas fa-dna"></i>
+          Razas
+          <span *ngIf="selectedAnimal" class="animal-selected">
+            de {{ selectedAnimal.nombre }}
+          </span>
+        </h2>
+        <div class="count-badge" *ngIf="selectedAnimal">
+          <i class="fas fa-list"></i>
+          {{ totalRazasSeleccionadas }} razas
+        </div>
+      </div>
+
+      <!-- Lista de Razas -->
+      <div class="panel-content">
+        <div *ngIf="!selectedAnimal" class="info-state">
+          <i class="fas fa-hand-pointer"></i>
+          <p>Selecciona un tipo de animal para ver sus razas</p>
+        </div>
+
+        <div *ngIf="selectedAnimal && loadingRazas" class="loading-state">
+          <i class="fas fa-spinner fa-spin"></i>
+          Cargando razas...
+        </div>
+
+        <div *ngIf="selectedAnimal && !loadingRazas && razasFiltradas.length === 0" class="empty-state">
+          <i class="fas fa-exclamation-triangle"></i>
+          <p>No hay razas registradas para {{ selectedAnimal.nombre }}</p>
+          <button class="btn btn-success" (click)="abrirModalRaza()">
+            <i class="fas fa-plus"></i>
+            Crear la primera
+          </button>
+        </div>
+
+        <div *ngIf="selectedAnimal && !loadingRazas && razasFiltradas.length > 0" class="razas-list">
+          <div *ngFor="let raza of razasFiltradas" class="raza-card">
+            <div class="raza-info">
+              <h4>{{ raza.nombre }}</h4>
+              <p class="raza-description">{{ raza.descripcion }}</p>
+              <div class="raza-meta">
+                <span class="raza-id">ID: {{ raza.id }}</span>
+                <span class="raza-tipo">{{ raza.tipoAnimal.nombre }}</span>
+              </div>
+            </div>
+            
+            <div class="raza-actions">
+              <button 
+                class="action-btn edit-btn" 
+                (click)="abrirModalRaza(raza)"
+                title="Editar raza">
+                <i class="fas fa-edit"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para Animal -->
+<div class="modal-overlay" *ngIf="showAnimalModal" (click)="cerrarModalAnimal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>{{ tituloModalAnimal }}</h3>
+      <button class="modal-close" (click)="cerrarModalAnimal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <form [formGroup]="animalForm" (ngSubmit)="guardarAnimal()" class="modal-form">
+      <div class="form-group">
+        <label for="animalNombre">Nombre del Animal *</label>
+        <input 
+          type="text" 
+          id="animalNombre"
+          formControlName="nombre"
+          class="form-control"
+          [class.is-invalid]="hasError(animalForm, 'nombre')"
+          placeholder="Ej: Perro, Gato, Conejo...">
+        <div class="invalid-feedback" *ngIf="hasError(animalForm, 'nombre')">
+          {{ getErrorMessage(animalForm, 'nombre') }}
+        </div>
+      </div>
+      
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModalAnimal()">
+          <i class="fas fa-times"></i>
+          Cancelar
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="animalForm.invalid">
+          <i class="fas fa-save"></i>
+          {{ editingAnimal ? 'Actualizar' : 'Crear' }} Animal
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal para Raza -->
+<div class="modal-overlay" *ngIf="showRazaModal" (click)="cerrarModalRaza()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>{{ tituloModalRaza }}</h3>
+      <button class="modal-close" (click)="cerrarModalRaza()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <form [formGroup]="razaForm" (ngSubmit)="guardarRaza()" class="modal-form">
+      <div class="form-group">
+        <label for="razaNombre">Nombre de la Raza *</label>
+        <input 
+          type="text" 
+          id="razaNombre"
+          formControlName="nombre"
+          class="form-control"
+          [class.is-invalid]="hasError(razaForm, 'nombre')"
+          placeholder="Ej: Pastor Alemán, Siamés, Angus...">
+        <div class="invalid-feedback" *ngIf="hasError(razaForm, 'nombre')">
+          {{ getErrorMessage(razaForm, 'nombre') }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="razaDescripcion">Descripción *</label>
+        <textarea 
+          id="razaDescripcion"
+          formControlName="descripcion"
+          class="form-control"
+          [class.is-invalid]="hasError(razaForm, 'descripcion')"
+          placeholder="Describe las características de la raza..."
+          rows="3"></textarea>
+        <div class="invalid-feedback" *ngIf="hasError(razaForm, 'descripcion')">
+          {{ getErrorMessage(razaForm, 'descripcion') }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="razaAnimal">Tipo de Animal *</label>
+        <select 
+          id="razaAnimal"
+          formControlName="animal"
+          class="form-control"
+          [class.is-invalid]="hasError(razaForm, 'animal')">
+          <option value="">Selecciona un animal...</option>
+          <option *ngFor="let animal of animales" [value]="animal.id">
+            {{ animal.nombre }}
+          </option>
+        </select>
+        <div class="invalid-feedback" *ngIf="hasError(razaForm, 'animal')">
+          {{ getErrorMessage(razaForm, 'animal') }}
+        </div>
+      </div>
+      
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModalRaza()">
+          <i class="fas fa-times"></i>
+          Cancelar
+        </button>
+        <button type="submit" class="btn btn-success" [disabled]="razaForm.invalid">
+          <i class="fas fa-save"></i>
+          {{ editingRaza ? 'Actualizar' : 'Crear' }} Raza
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

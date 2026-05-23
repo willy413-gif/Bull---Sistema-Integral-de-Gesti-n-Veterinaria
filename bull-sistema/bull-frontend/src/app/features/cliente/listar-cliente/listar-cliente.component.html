@@ -1,0 +1,206 @@
+<div class="clientes-container">
+  <!-- Header Principal -->
+  <div class="main-header">
+    <div class="header-content">
+      <div class="header-left">
+        <div class="header-icon">
+          <i class="fas fa-users"></i>
+        </div>
+        <div class="header-info">
+          <h1>Gestión de Clientes</h1>
+          <p>Administra los clientes del sistema</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" (click)="nuevoCliente()">
+          <i class="fas fa-plus"></i>
+          Nuevo Cliente
+        </button>
+        <button class="btn btn-secondary" (click)="actualizarDatos()" [disabled]="loading">
+          <i class="fas fa-sync-alt" [class.fa-spin]="loading"></i>
+          Actualizar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de Clientes -->
+  <div class="list-section">
+    <div class="section-header">
+      <h2>
+        <i class="fas fa-list"></i>
+        Lista de Clientes
+      </h2>
+      <div class="count-badge">
+        <i class="fas fa-users"></i>
+        {{ totalFiltrados }} de {{ totalClientes }} clientes
+      </div>
+    </div>
+
+    <!-- Filtros simples -->
+    <div class="filters-simple">
+      <select [(ngModel)]="filtroEstado" (change)="onFiltroChange()" class="filter-select">
+        <option *ngFor="let estado of estadosDisponibles" [value]="estado.value">
+          {{ estado.label }}
+        </option>
+      </select>
+
+      <div class="search-simple">
+        <i class="fas fa-search"></i>
+        <input
+          type="text"
+          placeholder="Buscar clientes..."
+          [(ngModel)]="searchTerm"
+          (input)="onSearchChange()">
+      </div>
+
+      <div class="filter-actions" *ngIf="hayFiltrosActivos()">
+        <button
+          class="btn-clear-filters"
+          (click)="limpiarFiltros()"
+          title="Limpiar todos los filtros"
+        >
+        <i class="fas fa-filter-circle-xmark"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Filters Section -->
+    <div class="active-filters-section" *ngIf="hayFiltrosActivos()">
+      <div class="active-filters-list">
+        <span
+          *ngFor="let filtro of getFiltrosActivos()"
+          class="filter-tag"
+        >
+          <i class="fas fa-tag"></i>
+          {{ filtro }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loading" class="loading-container">
+      <p>Cargando clientes...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loading && clientesFiltrados.length === 0" class="empty-state">
+      <p>No se encontraron clientes</p>
+    </div>
+
+    <!-- Tabla Simple -->
+    <div *ngIf="!loading && clientesFiltrados.length > 0" class="table-container">
+      <table class="simple-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Cliente</th>
+            <th>Documento</th>
+            <th>Contacto</th>
+            <th>Dirección</th>
+            <th>Tipo Cliente</th>
+            <th>Estado</th>
+            <th>Fecha Registro</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let cliente of clientesPaginados">
+            <td>{{ cliente.id }}</td>
+
+            <!-- Cliente Info -->
+            <td>
+              <div class="user-info">
+                <div class="user-avatar" [ngClass]="cliente.tipoCliente === tipoEntidad.JURIDICO ? 'avatar-juridico' : 'avatar-natural'">
+                  <i class="fas" [ngClass]="cliente.tipoCliente === tipoEntidad.JURIDICO ? 'fa-building' : 'fa-user'"></i>
+                </div>
+                <div class="user-details">
+                  <div class="user-name">{{ cliente.nombre }}</div>
+                </div>
+              </div>
+            </td>
+
+            <!-- Documento -->
+            <td>
+              <div class="document-info">
+                <div class="doc-main">
+                  <i class="fas" [ngClass]="cliente.tipoDoc === tipoDocumento.RUC ? 'fa-file-invoice' : 'fa-id-card'"></i>
+                  {{ cliente.docIdentidad }}
+                </div>
+                <div class="doc-type">{{ cliente.tipoDoc | uppercase }}</div>
+              </div>
+            </td>
+
+            <!-- Contacto -->
+            <td>
+              <div class="contact-info">
+                <div class="phone-info">
+                  <i class="fas fa-phone"></i>
+                  {{ cliente.telefono }}
+                </div>
+                <div class="email-info">
+                  <i class="fas fa-envelope"></i>
+                  {{ cliente.correo }}
+                </div>
+              </div>
+            </td>
+
+            <!-- Dirección -->
+            <td>
+              <div class="address-info" *ngIf="cliente.direccion">
+                <i class="fas fa-map-marker-alt"></i>
+                {{ cliente.direccion }}
+              </div>
+              <div *ngIf="!cliente.direccion" class="no-address">
+                <i class="fas fa-minus-circle"></i>
+                Sin dirección
+              </div>
+            </td>
+
+            <!-- Tipo Cliente -->
+            <td>
+              <span class="badge" [ngClass]="cliente.tipoCliente === tipoEntidad.JURIDICO ? 'badge-juridico' : 'badge-natural'">
+                <i class="fas" [ngClass]="cliente.tipoCliente === tipoEntidad.JURIDICO ? 'fa-building' : 'fa-user'"></i>
+                {{ cliente.tipoCliente === tipoEntidad.JURIDICO ? 'Jurídico' : 'Natural' }}
+              </span>
+            </td>
+
+            <!-- Estado -->
+            <td>
+              <span class="badge" [ngClass]="cliente.estado === estadoCliente.HABILITADO ? 'badge-success' : 'badge-danger'">
+                <i class="fas" [ngClass]="cliente.estado === estadoCliente.HABILITADO ? 'fa-check-circle' : 'fa-ban'"></i>
+                {{ cliente.estado === estadoCliente.HABILITADO ? 'Habilitado' : 'Baneado' }}
+              </span>
+            </td>
+
+            <!-- Fecha Registro -->
+            <td>{{ cliente.fechaRegistro | date:'dd/MM/yyyy' }}</td>
+
+            <!-- Acciones -->
+            <td>
+              <button
+                class="action-btn edit-btn"
+                (click)="editarCliente(cliente)"
+                title="Editar">
+                <i class="fas fa-edit"></i>
+              </button>
+              <button
+                class="action-btn"
+                [ngClass]="cliente.estado === estadoCliente.HABILITADO ? 'disable-btn' : 'enable-btn'"
+                (click)="cambiarEstado(cliente)"
+                [title]="cliente.estado === estadoCliente.HABILITADO ? 'Banear cliente' : 'Habilitar cliente'">
+                <i class="fas" [ngClass]="cliente.estado === estadoCliente.HABILITADO ? 'fa-ban' : 'fa-check'"></i>
+              </button>
+              <button
+                class="action-btn pet-btn"
+                (click)="registrarMascota(cliente)"
+                title="Agregar Mascota">
+                <i class="fas fa-paw"></i>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

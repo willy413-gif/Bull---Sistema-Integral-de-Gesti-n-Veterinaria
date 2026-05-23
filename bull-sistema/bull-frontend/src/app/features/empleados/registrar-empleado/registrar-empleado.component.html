@@ -1,0 +1,211 @@
+<div class="registrar-empleado-container">
+  <!-- Header -->
+  <div class="registrar-header">
+    <div class="header-content">
+      <div class="header-icon">
+        <i class="fas fa-user-plus"></i>
+      </div>
+      <div class="header-info">
+        <h1>Registrar Nuevo Empleado</h1>
+        <p>Completa la información del nuevo empleado de la clínica</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulario -->
+  <div class="form-content">
+    <form [formGroup]="empleadoForm" (ngSubmit)="registrarEmpleado()" class="empleado-form">
+      
+      <!-- Información Personal -->
+      <div class="form-section">
+        <h3><i class="fas fa-user"></i> Información Personal</h3>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="nombre">
+              Nombres *
+              <span class="badge badge-success ml-1" *ngIf="nombreAutoLlenado">
+                <i class="fas fa-check"></i> Auto-completado
+              </span>
+            </label>
+            <input type="text" 
+                   id="nombre"
+                   formControlName="nombre" 
+                   class="form-control"
+                   [class.is-invalid]="hasError('nombre')"
+                   [class.border-success]="nombreAutoLlenado"
+                   [placeholder]="getPlaceholderNombre()">
+            <div class="invalid-feedback" *ngIf="hasError('nombre')">
+              {{ getErrorMessage('nombre') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="apellido">
+              Apellidos *
+              <span class="badge badge-success ml-1" *ngIf="nombreAutoLlenado">
+                <i class="fas fa-check"></i> Auto-completado
+              </span>
+            </label>
+            <input type="text" 
+                   id="apellido"
+                   formControlName="apellido" 
+                   class="form-control"
+                   [class.is-invalid]="hasError('apellido')"
+                   [class.border-success]="nombreAutoLlenado"
+                   [placeholder]="getPlaceholderApellido()">
+            <div class="invalid-feedback" *ngIf="hasError('apellido')">
+              {{ getErrorMessage('apellido') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="dni">DNI *</label>
+            <div class="input-group">
+              <input type="text" 
+                     id="dni"
+                     formControlName="dni" 
+                     class="form-control"
+                     [class.is-invalid]="hasError('dni')"
+                     [placeholder]="getPlaceholderDni()"
+                     maxlength="8">
+              <div class="input-group-append" *ngIf="consultandoDni">
+                <span class="input-group-text">
+                  <i class="fas fa-spinner fa-spin text-primary"></i>
+                </span>
+              </div>
+            </div>
+            <div class="invalid-feedback" *ngIf="hasError('dni')">
+              {{ getErrorMessage('dni') }}
+            </div>
+            <small class="form-text text-muted">
+              DNI: 8 dígitos • Se consultará automáticamente en RENIEC
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="sexo">Sexo *</label>
+            <select id="sexo" 
+                    formControlName="sexo" 
+                    class="form-control"
+                    [class.is-invalid]="hasError('sexo')">
+              <option value="">Seleccione...</option>
+              <option *ngFor="let option of sexoOptions" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('sexo')">
+              {{ getErrorMessage('sexo') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="fechaNacimiento">Fecha de Nacimiento *</label>
+            <input type="date" 
+                   id="fechaNacimiento"
+                   formControlName="fechaNacimiento" 
+                   class="form-control"
+                   [class.is-invalid]="hasError('fechaNacimiento')">
+            <div class="invalid-feedback" *ngIf="hasError('fechaNacimiento')">
+              {{ getErrorMessage('fechaNacimiento') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="telefono">Teléfono *</label>
+            <input type="tel" 
+                   id="telefono"
+                   formControlName="telefono" 
+                   class="form-control"
+                   [class.is-invalid]="hasError('telefono')"
+                   placeholder="987654321">
+            <div class="invalid-feedback" *ngIf="hasError('telefono')">
+              {{ getErrorMessage('telefono') }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Información Laboral -->
+      <div class="form-section">
+        <h3><i class="fas fa-briefcase"></i> Información Laboral</h3>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cargo">Cargo *</label>
+            <select id="cargo" 
+                    formControlName="cargo" 
+                    class="form-control"
+                    [class.is-invalid]="hasError('cargo')">
+              <option value="">Seleccione...</option>
+              <option *ngFor="let option of cargoOptions" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('cargo')">
+              {{ getErrorMessage('cargo') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="salario">Salario *</label>
+            <div class="input-group">
+              <span class="input-group-text">S/</span>
+              <input type="number" 
+                     id="salario"
+                     formControlName="salario" 
+                     class="form-control"
+                     [class.is-invalid]="hasError('salario')"
+                     placeholder="0.00"
+                     step="0.01"
+                     min="1">
+            </div>
+            <div class="invalid-feedback" *ngIf="hasError('salario')">
+              {{ getErrorMessage('salario') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="estado">Estado *</label>
+            <select id="estado" 
+                    formControlName="estado" 
+                    class="form-control"
+                    [class.is-invalid]="hasError('estado')">
+              <option *ngFor="let option of estadoOptions" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <div class="invalid-feedback" *ngIf="hasError('estado')">
+              {{ getErrorMessage('estado') }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones de Acción -->
+      <div class="form-actions">
+        <button type="button" 
+                class="btn-secondary" 
+                (click)="cancelar()"
+                [disabled]="loading">
+          <i class="fas fa-times"></i>
+          Cancelar
+        </button>
+        
+        <button type="submit" 
+                class="btn-primary"
+                [disabled]="empleadoForm.invalid || loading">
+          <i class="fas fa-spinner fa-spin" *ngIf="loading"></i>
+          <i class="fas fa-save" *ngIf="!loading"></i>
+          {{ loading ? 'Registrando...' : 'Registrar Empleado' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

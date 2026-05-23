@@ -1,0 +1,348 @@
+<div class="dashboard-container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-content">
+      <div class="empleado-info" *ngIf="dashboardData && dashboardData.admin">
+        <h1>⚡ {{dashboardData.admin.nombre}} {{dashboardData.admin.apellido}}</h1>
+        <span class="cargo">{{dashboardData.admin.cargo | titlecase}}</span>
+      </div>
+      
+      <!-- Botón de actualizar -->
+      <button class="btn-reload" (click)="cargarDashboard()" [disabled]="loading">
+        <i class="fas fa-sync" [class.spinning]="loading"></i>
+        <span *ngIf="loading">Cargando...</span>
+        <span *ngIf="!loading">Actualizar</span>
+      </button>
+    </div>
+    
+    <!-- Período actual -->
+    <div class="periodo-actual">
+      <span class="periodo-texto">
+        📅 Período de Análisis: {{formatearFecha(fechaInicio)}} - {{formatearFecha(fechaFin)}}
+      </span>
+    </div>
+  </div>
+
+  <!-- Filtros de fecha -->
+  <div class="filtros-section">
+    <h3>⚙️ Configuración de Período</h3>
+    <div class="filtros-fecha">
+      <div class="filtros-botones">
+        <button class="btn-filtro" [class.activo]="filtroActivo === 'hoy'" (click)="aplicarFiltroFecha('hoy')">Hoy</button>
+        <button class="btn-filtro" [class.activo]="filtroActivo === '7dias'" (click)="aplicarFiltroFecha('7dias')">7 días</button>
+        <button class="btn-filtro" [class.activo]="filtroActivo === 'mes'" (click)="aplicarFiltroFecha('mes')">Este mes</button>
+        <button class="btn-filtro" [class.activo]="filtroActivo === 'personalizado'" (click)="toggleFiltroPersonalizado()">Personalizado</button>
+      </div>
+      
+      <div class="fecha-personalizada" *ngIf="mostrarFiltroPersonalizado">
+        <div class="fecha-input-group">
+          <label for="fechaInicio">Desde:</label>
+          <input id="fechaInicio" type="date" [(ngModel)]="fechaInicioStr" class="fecha-input">
+        </div>
+        <div class="fecha-input-group">
+          <label for="fechaFin">Hasta:</label>
+          <input id="fechaFin" type="date" [(ngModel)]="fechaFinStr" class="fecha-input">
+        </div>
+        <button class="btn-aplicar" (click)="aplicarFiltroPersonalizado()">Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading">
+    <div class="spinner"></div>
+    <p>Cargando dashboard de administración...</p>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error && !loading" class="error">
+    <h3>Error al cargar datos</h3>
+    <p>{{error}}</p>
+    <button (click)="cargarDashboard()" class="btn-retry">Reintentar</button>
+  </div>
+
+  <!-- Dashboard Content -->
+  <div *ngIf="!loading && !error && dashboardData" class="content">
+
+    <!-- Estadísticas principales -->
+    <div class="stats-grid">
+      <div class="stat-card financiero">
+        <h3>💰 Financiero</h3>
+        <div class="stat-number">{{formatearMoneda(dashboardData.financiero.ingresos.total)}}</div>
+        <div class="stat-label">Ingresos Totales</div>
+        <div class="stat-sub">Ganancia: {{formatearPorcentaje(dashboardData.financiero.rentabilidad.margenGanancia)}}</div>
+      </div>
+
+      <div class="stat-card operaciones">
+        <h3>🏥 Operaciones</h3>
+        <div class="stat-number">{{dashboardData.operaciones.citas.total}}</div>
+        <div class="stat-label">Total Citas</div>
+        <div class="stat-sub">Atención: {{formatearPorcentaje(dashboardData.operaciones.citas.tasaAtencion)}}</div>
+      </div>
+
+      <div class="stat-card inventario">
+        <h3>📦 Inventario</h3>
+        <div class="stat-number">{{dashboardData.inventario.resumen.totalProductosStockBajo}}</div>
+        <div class="stat-label">Productos Stock Bajo</div>
+        <div class="stat-sub">Críticos: {{dashboardData.inventario.resumen.totalProductosCriticos}}</div>
+      </div>
+
+      <div class="stat-card ventas">
+        <h3>💼 Ventas</h3>
+        <div class="stat-number">{{dashboardData.financiero.ingresos.numeroVentas}}</div>
+        <div class="stat-label">Total Ventas</div>
+        <div class="stat-sub">Promedio: {{formatearMoneda(dashboardData.financiero.ingresos.total / dashboardData.financiero.ingresos.numeroVentas)}}</div>
+      </div>
+
+      <div class="stat-card compras">
+        <h3>🛒 Compras</h3>
+        <div class="stat-number">{{dashboardData.financiero.egresos.numeroCompras}}</div>
+        <div class="stat-label">Total Compras</div>
+        <div class="stat-sub">Gasto: {{formatearMoneda(dashboardData.financiero.egresos.total)}}</div>
+      </div>
+
+      <div class="stat-card empleados">
+        <h3>👥 Empleados</h3>
+        <div class="stat-number">{{dashboardData.recursosHumanos.empleados.activos}}</div>
+        <div class="stat-label">Empleados Activos</div>
+        <div class="stat-sub">Total: {{dashboardData.recursosHumanos.empleados.total}}</div>
+      </div>
+    </div>
+
+    <!-- Gráficos de Análisis -->
+    <div class="graficos-section">
+      <h2>📈 Análisis de Tendencias y Comparativas</h2>
+      
+      <div class="graficos-grid">
+        <!-- Gráfico de Tendencias de Ventas -->
+        <div class="grafico-card">
+          <div class="grafico-header">
+            <h3>📊 Tendencias de Ventas</h3>
+            <p class="grafico-subtitle">Evolución de ventas en el período</p>
+          </div>
+          <div class="grafico-body">
+            <div class="chart-container">
+              <div class="tendencias-chart">
+                <div class="chart-line-container">
+                  <!-- Simulación de línea de tendencia -->
+                  <div class="chart-grid">
+                    <div class="grid-line" *ngFor="let line of [1,2,3,4,5]"></div>
+                  </div>
+                  <div class="trend-line">
+                    <div class="trend-point" 
+                         *ngFor="let point of getTrendPoints(); let i = index"
+                         [style.left.%]="point.x"
+                         [style.bottom.%]="point.y"
+                         [attr.data-tooltip]="point.tooltip">
+                      <span class="point-value">{{point.value}}</span>
+                    </div>
+                  </div>
+                  <svg class="trend-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    <polyline [attr.points]="getTrendLinePoints()" 
+                              fill="none" 
+                              stroke="#4CAF50" 
+                              stroke-width="2" 
+                              vector-effect="non-scaling-stroke"/>
+                  </svg>
+                </div>
+                <div class="chart-labels">
+                  <div class="label-item" *ngFor="let label of getChartLabels()">{{label}}</div>
+                </div>
+              </div>
+              <div class="chart-stats">
+                <div class="stat-item">
+                  <span class="stat-icon">📈</span>
+                  <span class="stat-text">Tendencia: {{getTendenciaVentas()}}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-icon">💰</span>
+                  <span class="stat-text">Promedio: {{formatearMoneda(getPromedioVentas())}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gráfico Comparativo Ventas vs Compras -->
+        <div class="grafico-card">
+          <div class="grafico-header">
+            <h3>⚖️ Ventas vs Compras</h3>
+            <p class="grafico-subtitle">Comparativa de operaciones financieras</p>
+          </div>
+          <div class="grafico-body">
+            <div class="chart-container">
+              <div class="comparison-chart">
+                <div class="chart-bars">
+                  <!-- Barra de Ventas -->
+                  <div class="bar-group">
+                    <div class="bar-label">Ventas</div>
+                    <div class="bar-container">
+                      <div class="bar-bg">
+                        <div class="bar-fill ventas" 
+                             [style.height.%]="getVentasPercentage()">
+                          <span class="bar-value">{{formatearMoneda(dashboardData.financiero.ingresos.total)}}</span>
+                        </div>
+                      </div>
+                      <div class="bar-count">{{dashboardData.financiero.ingresos.numeroVentas}} ops</div>
+                    </div>
+                  </div>
+
+                  <!-- Barra de Compras -->
+                  <div class="bar-group">
+                    <div class="bar-label">Compras</div>
+                    <div class="bar-container">
+                      <div class="bar-bg">
+                        <div class="bar-fill compras" 
+                             [style.height.%]="getComprasPercentage()">
+                          <span class="bar-value">{{formatearMoneda(dashboardData.financiero.egresos.total)}}</span>
+                        </div>
+                      </div>
+                      <div class="bar-count">{{dashboardData.financiero.egresos.numeroCompras}} ops</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="comparison-stats">
+                  <div class="stat-row">
+                    <span class="stat-label">Diferencia:</span>
+                    <span class="stat-value" [ngClass]="getDiferenciaClass()">
+                      {{formatearMoneda(getDiferenciaVentasCompras())}}
+                    </span>
+                  </div>
+                  <div class="stat-row">
+                    <span class="stat-label">Ratio V/C:</span>
+                    <span class="stat-value">{{getRatioVentasCompras()}}:1</span>
+                  </div>
+                  <div class="stat-row">
+                    <span class="stat-label">Margen:</span>
+                    <span class="stat-value percentage">{{formatearPorcentaje(dashboardData.financiero.rentabilidad.margenGanancia)}}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Secciones principales -->
+    <div class="alertas-section">
+      <div class="alertas-header">
+        <h2>📊 Centro de Control Administrativo</h2>
+      </div>
+
+      <div class="alertas-grid">
+        <!-- Alertas de Compras Urgentes -->
+        <div class="alertas-column">
+          <h3>🚨 Alertas de Compras por Vencer</h3>
+          
+          <!-- Resumen de compras -->
+          <div class="compras-resumen">
+            <div class="resumen-item">
+              <span class="resumen-numero">{{dashboardData.operaciones.compras.noAsignadas}}</span>
+              <span class="resumen-label">Sin Asignar</span>
+            </div>
+            <div class="resumen-item">
+              <span class="resumen-numero">{{dashboardData.operaciones.compras.asignadas}}</span>
+              <span class="resumen-label">Asignadas</span>
+            </div>
+            <div class="resumen-item">
+              <span class="resumen-numero">{{dashboardData.operaciones.compras.completadas}}</span>
+              <span class="resumen-label">Completadas</span>
+            </div>
+          </div>
+          
+          <!-- Alertas de vencimiento -->
+          <div *ngIf="dashboardData.operaciones.compras.alertasVencimiento && dashboardData.operaciones.compras.alertasVencimiento.length > 0" class="alerta-group">
+            <h4 class="group-title">⏰ Próximas a Vencer ({{dashboardData.operaciones.compras.alertasVencimiento.length}})</h4>
+            <div *ngFor="let alerta of dashboardData.operaciones.compras.alertasVencimiento.slice(0, 5)" 
+                 class="alerta-item" [class.critica]="alerta.diasRestantes <= 2" [class.urgente]="alerta.diasRestantes <= 0">
+              <div class="alerta-header">
+                <strong>Orden #{{alerta.ordenId}}</strong>
+                <span class="dias-badge" [class.critico]="alerta.diasRestantes <= 2" [class.vencido]="alerta.diasRestantes <= 0">
+                  {{alerta.diasRestantes <= 0 ? 'VENCIDO' : alerta.diasRestantes + ' días'}}
+                </span>
+              </div>
+              <div class="alerta-details">
+                <p>🏪 {{alerta.proveedor}}</p>
+                <p>💰 {{formatearMoneda(alerta.costoTotal)}}</p>
+                <p>📅 Vence: {{formatearFecha(alerta.fechaLimite)}}</p>
+              </div>
+            </div>
+          </div>
+          
+          <div *ngIf="!dashboardData.operaciones.compras.alertasVencimiento || dashboardData.operaciones.compras.alertasVencimiento.length === 0" class="empty-state">
+            <p>✅ No hay compras próximas a vencer</p>
+          </div>
+        </div>
+
+        <!-- Alertas de Stock -->
+        <div class="alertas-column">
+          <h3>⚠️ Alertas de Stock por Presentación</h3>
+          
+          <!-- Unidades -->
+          <div *ngIf="dashboardData.inventario.porPresentacion.unidades.cantidad > 0" class="alerta-group">
+            <h4 class="group-title">📦 Unidades ({{dashboardData.inventario.porPresentacion.unidades.cantidad}})</h4>
+            <div *ngFor="let producto of dashboardData.inventario.porPresentacion.unidades.productos.slice(0, 3)" 
+                 class="alerta-item" [class.critica]="producto.criticidad === 'Crítico'">
+              <div class="alerta-header">
+                <strong>{{producto.nombre}}</strong>
+                <span class="stock-badge" [class.critico]="producto.criticidad === 'Crítico'">{{producto.criticidad}}</span>
+              </div>
+              <div class="alerta-details">
+                <p>📊 Stock: {{producto.stock}} unidades</p>
+                <p>⚠️ Mínimo: {{producto.stockMinimo}} unidades</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cajas -->
+          <div *ngIf="dashboardData.inventario.porPresentacion.cajas.cantidad > 0" class="alerta-group">
+            <h4 class="group-title">📦 Cajas ({{dashboardData.inventario.porPresentacion.cajas.cantidad}})</h4>
+            <div *ngFor="let producto of dashboardData.inventario.porPresentacion.cajas.productos.slice(0, 3)" 
+                 class="alerta-item" [class.critica]="producto.criticidad === 'Crítico'">
+              <div class="alerta-header">
+                <strong>{{producto.nombre}}</strong>
+                <span class="stock-badge" [class.critico]="producto.criticidad === 'Crítico'">{{producto.criticidad}}</span>
+              </div>
+              <div class="alerta-details">
+                <p>📊 Stock: {{producto.stock}} cajas</p>
+                <p>⚠️ Mínimo: {{producto.stockMinimo}} cajas</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Blisters -->
+          <div *ngIf="dashboardData.inventario.porPresentacion.blisters.cantidad > 0" class="alerta-group">
+            <h4 class="group-title">💊 Blisters ({{dashboardData.inventario.porPresentacion.blisters.cantidad}})</h4>
+            <div *ngFor="let producto of dashboardData.inventario.porPresentacion.blisters.productos.slice(0, 3)" 
+                 class="alerta-item" [class.critica]="producto.criticidad === 'Crítico'">
+              <div class="alerta-header">
+                <strong>{{producto.nombre}}</strong>
+                <span class="stock-badge" [class.critico]="producto.criticidad === 'Crítico'">{{producto.criticidad}}</span>
+              </div>
+              <div class="alerta-details">
+                <p>📊 Stock: {{producto.stock}} blisters</p>
+                <p>⚠️ Mínimo: {{producto.stockMinimo}} blisters</p>
+              </div>
+            </div>
+          </div>
+          
+          <div *ngIf="dashboardData.inventario.resumen.totalProductosStockBajo === 0" class="empty-state">
+            <p>✅ Todos los productos tienen stock suficiente</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Sin datos -->
+  <div *ngIf="!loading && !error && !dashboardData" class="no-data">
+    <h3>Sin datos</h3>
+    <p>No se encontraron datos para mostrar</p>
+    <button (click)="cargarDashboard()" class="btn-reload">Cargar datos</button>
+  </div>
+
+</div>

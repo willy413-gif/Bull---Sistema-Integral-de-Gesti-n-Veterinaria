@@ -1,0 +1,186 @@
+<div class="proveedores-container">
+  <!-- Header Principal -->
+  <div class="main-header">
+    <div class="header-content">
+      <div class="header-left">
+        <div class="header-icon">
+          <i class="fas fa-truck"></i>
+        </div>
+        <div class="header-info">
+          <h1>Gestión de Proveedores</h1>
+          <p>Administra los proveedores del sistema</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" (click)="nuevoProveedor()">
+          <i class="fas fa-plus"></i>
+          Nuevo Proveedor
+        </button>
+        <button class="btn btn-secondary" (click)="actualizarDatos()" [disabled]="loading">
+          <i class="fas fa-sync-alt" [class.fa-spin]="loading"></i>
+          Actualizar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de Proveedores -->
+  <div class="list-section">
+    <div class="section-header">
+      <h2>
+        <i class="fas fa-list"></i>
+        Lista de Proveedores
+      </h2>
+      <div class="count-badge">
+        <i class="fas fa-truck"></i>
+        {{ totalFiltrados }} de {{ totalProveedores }} proveedores
+      </div>
+    </div>
+
+    <!-- Filtros simples -->
+    <div class="filters-simple">
+      <select [(ngModel)]="filtroEstado" (change)="onFiltroChange()" class="filter-select">
+        <option *ngFor="let estado of estadosDisponibles" [value]="estado.value">
+          {{ estado.label }}
+        </option>
+      </select>
+
+      <div class="search-simple">
+        <i class="fas fa-search"></i>
+        <input
+          type="text"
+          placeholder="Buscar proveedores..."
+          [(ngModel)]="searchTerm"
+          (input)="onSearchChange()">
+      </div>
+
+      <div class="filter-actions" *ngIf="hayFiltrosActivos()">
+        <button
+          class="btn-clear-filters"
+          (click)="limpiarFiltros()"
+          title="Limpiar todos los filtros"
+        >
+        <i class="fas fa-filter-circle-xmark"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Filters Section -->
+    <div class="active-filters-section" *ngIf="hayFiltrosActivos()">
+      <div class="active-filters-list">
+        <span
+          *ngFor="let filtro of getFiltrosActivos()"
+          class="filter-tag"
+        >
+          <i class="fas fa-tag"></i>
+          {{ filtro }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loading" class="loading-container">
+      <p>Cargando proveedores...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loading && proveedoresFiltrados.length === 0" class="empty-state">
+      <p>No se encontraron proveedores</p>
+    </div>
+
+    <!-- Tabla Simple -->
+    <div *ngIf="!loading && proveedoresFiltrados.length > 0" class="table-wrapper">
+      <div class="scroll-indicator">
+        <i class="fas fa-arrows-alt-h"></i>
+        Desplázate horizontalmente para ver más columnas
+      </div>
+      <div class="table-container">
+        <table class="simple-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Proveedor</th>
+            <th>Información Personal</th>
+            <th>Contacto</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+            <th>Fecha Registro</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let proveedor of proveedoresPaginados">
+            <td>{{ proveedor.id }}</td>
+            <td>
+              <div class="user-info">
+                <div class="user-avatar">
+                  <i class="fas fa-user"></i>
+                </div>
+                <div class="user-details">
+                  <div class="user-name">{{ proveedor.nombre }}</div>
+                  <div class="user-role">{{ proveedor.especialidad }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="personal-info">
+                <div class="document-info">
+                  <i class="fas fa-id-card"></i>
+                  {{ proveedor.docIdentidad }}
+                </div>
+                <div class="doc-type">{{ proveedor.tipoDoc }}</div>
+              </div>
+            </td>
+            <td>
+              <div class="contact-info">
+                <div class="phone-info">
+                  <i class="fas fa-phone"></i>
+                  {{ proveedor.telefono }}
+                </div>
+                <div class="email-info">
+                  <i class="fas fa-envelope"></i>
+                  {{ proveedor.correo }}
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="badge badge-warning">
+                <i class="fas fa-tag"></i>
+                {{ proveedor.tipoProveedor }}
+              </span>
+            </td>
+            <td>
+              <span [ngClass]="proveedor.estado === 'activo' ? 'text-success' : 'text-danger'">
+                {{ proveedor.estado | titlecase }}
+              </span>
+            </td>
+            <td>{{ proveedor.fechaCreacion | date:'dd/MM/yyyy' }}</td>
+            <td>
+              <button
+                class="action-btn view-btn"
+                (click)="verDetalle(proveedor)"
+                title="Ver detalles">
+                <i class="fas fa-eye"></i>
+              </button>
+              <button
+                class="action-btn edit-btn"
+                (click)="editarProveedor(proveedor)"
+                title="Editar">
+                <i class="fas fa-edit"></i>
+              </button>
+              <button
+                class="action-btn"
+                [ngClass]="proveedor.estado === 'activo' ? 'disable-btn' : 'enable-btn'"
+                (click)="cambiarEstado(proveedor)"
+                [title]="proveedor.estado === 'activo' ? 'Desactivar' : 'Activar'">
+                <i class="fas fa-exchange-alt"></i>
+              </button>
+
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+</div>

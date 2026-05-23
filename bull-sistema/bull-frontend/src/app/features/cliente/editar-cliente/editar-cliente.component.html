@@ -1,0 +1,199 @@
+<div class="editar-cliente-container">
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-container">
+    <div class="loading-content">
+      <i class="fas fa-spinner fa-spin"></i>
+      <p>Cargando información del cliente...</p>
+    </div>
+  </div>
+
+  <!-- Contenido Principal -->
+  <div *ngIf="!loading">
+    <!-- Header -->
+    <div class="editar-header">
+      <div class="header-content">
+        <div class="header-icon">
+          <i class="fas fa-user-edit"></i>
+        </div>
+        <div class="header-info">
+          <h1>Editar Cliente</h1>
+          <p *ngIf="clienteDatos">Modificar información de {{ clienteDatos.nombre }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formulario -->
+    <div class="form-content">
+      <form [formGroup]="clienteForm" (ngSubmit)="actualizarCliente()" class="cliente-form">
+        
+        <!-- Información General -->
+        <div class="form-section">
+          <h3><i class="fas fa-user"></i> Información General</h3>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="tipoCliente">Tipo de Cliente *</label>
+              <select id="tipoCliente" 
+                      formControlName="tipoCliente" 
+                      class="form-control"
+                      [class.is-invalid]="hasError('tipoCliente')">
+                <option *ngFor="let option of tipoClienteOptions" [value]="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="hasError('tipoCliente')">
+                {{ getErrorMessage('tipoCliente') }}
+              </div>
+              <small class="form-text text-muted">
+                No se puede modificar el tipo de cliente
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label for="tipoDoc">Tipo de Documento *</label>
+              <select id="tipoDoc" 
+                      formControlName="tipoDoc" 
+                      class="form-control"
+                      [class.is-invalid]="hasError('tipoDoc')">
+                <option *ngFor="let option of tipoDocOptions" [value]="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="hasError('tipoDoc')">
+                {{ getErrorMessage('tipoDoc') }}
+              </div>
+              <small class="form-text text-muted">
+                Definido por el tipo de cliente
+              </small>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="docIdentidad">Documento de Identidad *</label>
+              <input type="text" 
+                     id="docIdentidad"
+                     formControlName="docIdentidad" 
+                     class="form-control"
+                     [class.is-invalid]="hasError('docIdentidad')"
+                     [placeholder]="getPlaceholderDocumento()"
+                     [maxlength]="clienteForm.get('tipoDoc')?.value === tipoDoc.RUC ? 11 : 8">
+              <div class="invalid-feedback" *ngIf="hasError('docIdentidad')">
+                {{ getErrorMessage('docIdentidad') }}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="estado">Estado *</label>
+              <select id="estado" 
+                      formControlName="estado" 
+                      class="form-control"
+                      [class.is-invalid]="hasError('estado')">
+                <option value="">Seleccione...</option>
+                <option *ngFor="let option of estadoOptions" [value]="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="hasError('estado')">
+                {{ getErrorMessage('estado') }}
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label for="nombre">Nombre Completo *</label>
+              <input type="text" 
+                     id="nombre"
+                     formControlName="nombre" 
+                     class="form-control"
+                     [class.is-invalid]="hasError('nombre')"
+                     placeholder="Ingrese el nombre completo">
+              <div class="invalid-feedback" *ngIf="hasError('nombre')">
+                {{ getErrorMessage('nombre') }}
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="telefono">Teléfono *</label>
+              <input type="tel" 
+                     id="telefono"
+                     formControlName="telefono" 
+                     class="form-control"
+                     [class.is-invalid]="hasError('telefono')"
+                     placeholder="987654321"
+                     maxlength="9">
+              <div class="invalid-feedback" *ngIf="hasError('telefono')">
+                {{ getErrorMessage('telefono') }}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="correo">Correo Electrónico *</label>
+              <input type="email" 
+                     id="correo"
+                     formControlName="correo" 
+                     class="form-control"
+                     [class.is-invalid]="hasError('correo')"
+                     placeholder="ejemplo@correo.com">
+              <div class="invalid-feedback" *ngIf="hasError('correo')">
+                {{ getErrorMessage('correo') }}
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label for="direccion">Dirección *</label>
+              <input type="text" 
+                     id="direccion"
+                     formControlName="direccion" 
+                     class="form-control"
+                     [class.is-invalid]="hasError('direccion')"
+                     placeholder="Ingrese la dirección completa">
+              <div class="invalid-feedback" *ngIf="hasError('direccion')">
+                {{ getErrorMessage('direccion') }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+
+        <!-- Información Adicional (Solo lectura) -->
+        <div class="form-section" *ngIf="clienteDatos">
+          <h3><i class="fas fa-info-circle"></i> Información Adicional</h3>
+          
+          <div class="info-row">
+            <div class="info-item">
+              <label>ID del Cliente:</label>
+              <span class="info-value">{{ clienteId }}</span>
+            </div>
+            <div class="info-item">
+              <label>Tipo de Cliente:</label>
+              <span class="info-value">{{ clienteDatos.tipoCliente }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botones -->
+        <div class="form-actions">
+          <button type="button" 
+                  class="btn btn-secondary" 
+                  (click)="cancelar()"
+                  [disabled]="loading">
+            <i class="fas fa-times"></i> Cancelar
+          </button>
+          <button type="submit" 
+                  class="btn btn-primary" 
+                  [disabled]="clienteForm.invalid || loading">
+            <i class="fas" [ngClass]="loading ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+            {{ loading ? 'Actualizando...' : 'Actualizar Cliente' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
